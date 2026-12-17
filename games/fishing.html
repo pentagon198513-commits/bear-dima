@@ -6,484 +6,74 @@
   <meta name="theme-color" content="#0a3a5c" />
   <title>🎣 Рыбалка — Симулятор</title>
   <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
-  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Nunito:wght@700;900&display=swap" rel="stylesheet" />
-  <style>
-    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-    html,body{width:100%;height:100%;overflow:hidden;font-family:'Nunito',sans-serif;background:#000;user-select:none;-webkit-user-select:none}
-    #game{position:relative;width:100vw;height:100vh;height:100dvh;overflow:hidden}
-
-    /* Background — gradient with mountains/forest/water */
-    .bg-scene{
-      position:absolute;inset:0;z-index:0;
-      background:
-        radial-gradient(ellipse 60% 30% at 78% 18%, rgba(255,250,200,.7) 0%, rgba(255,250,200,0) 70%),
-        linear-gradient(180deg,
-          #5fa9d6 0%,
-          #a4d2ed 30%,
-          #cae0ed 45%,
-          #6ea8c8 53%,
-          #3a78a8 65%,
-          #1f5582 85%,
-          #163d63 100%);
-    }
-    .bg-scene::before{
-      content:'';position:absolute;left:0;right:0;top:30%;height:18%;
-      background:linear-gradient(180deg,#5d8a6a 0%,#3d6e4a 40%,#2c4f37 60%,transparent 100%);
-      filter:blur(3px);opacity:.85;
-    }
-    .bg-scene::after{
-      content:'';position:absolute;left:0;right:0;top:25%;height:12%;
-      background:linear-gradient(180deg,#7a8aa3 0%,#5d6b85 60%,transparent 100%);
-      clip-path:polygon(0% 100%, 5% 60%, 12% 80%, 20% 50%, 30% 70%, 42% 40%, 55% 65%, 68% 45%, 80% 70%, 92% 50%, 100% 75%, 100% 100%);
-      opacity:.7;
-    }
-    .bg-photo{
-      position:absolute;inset:0;width:100%;height:100%;
-      object-fit:cover;z-index:1;
-      opacity:0;transition:opacity 1.2s ease;
-      filter:saturate(1.05) contrast(1.05);
-    }
-    .bg-photo.loaded{opacity:1}
-
-    canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;z-index:5}
-
-    /* HUD pills */
-    .hud{position:absolute;top:10px;left:10px;display:flex;flex-direction:column;gap:5px;z-index:20;pointer-events:none}
-    .pill{
-      background:rgba(15,30,50,.85);
-      border:2px solid rgba(255,255,255,.35);
-      border-radius:14px;
-      padding:5px 12px;
-      color:#fff;
-      font-weight:900;
-      font-size:clamp(.8rem,2.6vw,1rem);
-      box-shadow:0 4px 10px rgba(0,0,0,.35);
-    }
-    .pill .v{color:#ffd84a;text-shadow:1px 1px 0 #000;margin-left:4px}
-
-    /* Menu */
-    .menu{
-      position:absolute;inset:0;
-      background:linear-gradient(180deg,rgba(0,30,80,.65),rgba(0,10,40,.85));
-      display:flex;align-items:center;justify-content:center;
-      z-index:100;
-      flex-direction:column;
-      padding:14px;
-    }
-    .menu.hide{display:none !important}
-    .menu-card{
-      background:linear-gradient(180deg,rgba(20,80,140,.97),rgba(0,30,70,.97));
-      border:5px solid #ffd84a;
-      border-radius:24px;
-      padding:24px 22px;
-      max-width:min(92vw,440px);
-      max-height:90vh;
-      overflow-y:auto;
-      text-align:center;
-      box-shadow:0 12px 40px rgba(0,0,0,.6);
-    }
-    .menu-card h1{
-      font-family:'Bangers',cursive;
-      font-size:clamp(2.4rem,9vw,3.5rem);
-      color:#fff;
-      text-shadow:3px 3px 0 #000,0 0 20px rgba(255,200,0,.6);
-      letter-spacing:.04em;
-      line-height:1;
-      margin-bottom:4px;
-    }
-    .menu-card .sub{
-      color:#ffd84a;
-      font-weight:900;
-      font-size:clamp(1rem,3.4vw,1.2rem);
-      letter-spacing:.12em;
-      text-shadow:1px 1px 0 #000;
-      margin-bottom:16px;
-    }
-    .menu-card p{color:#fff;margin:5px 0;font-weight:700;font-size:clamp(.85rem,2.7vw,1rem);text-shadow:1px 1px 0 #000;line-height:1.35}
-    .start-btn{
-      display:block;
-      width:100%;
-      margin:18px 0 10px;
-      padding:18px 24px;
-      border-radius:22px;
-      background:linear-gradient(180deg,#34d058,#0a8030);
-      color:#fff;
-      border:4px solid #fff;
-      font-family:'Bangers',cursive;
-      font-size:clamp(1.4rem,5vw,2rem);
-      letter-spacing:.06em;
-      cursor:pointer;
-      box-shadow:0 6px 18px rgba(0,0,0,.5);
-      text-shadow:2px 2px 0 #000;
-      -webkit-appearance:none;
-      appearance:none;
-      outline:none;
-    }
-    .start-btn:active{transform:scale(.96);filter:brightness(1.15)}
-    .back-link{
-      display:inline-block;
-      margin-top:6px;
-      padding:10px 22px;
-      border-radius:18px;
-      background:linear-gradient(180deg,#666,#333);
-      color:#fff;
-      border:2px solid #fff;
-      font-family:'Bangers',cursive;
-      font-size:clamp(1rem,3.5vw,1.2rem);
-      letter-spacing:.05em;
-      text-decoration:none;
-      box-shadow:0 4px 10px rgba(0,0,0,.4);
-      text-shadow:1px 1px 0 #000;
-    }
-    .back-link:active{transform:scale(.96)}
-
-    /* Status banner */
-    .banner{
-      position:absolute;
-      left:50%;
-      top:max(14%,80px);
-      transform:translateX(-50%);
-      padding:9px 20px;
-      border-radius:18px;
-      font-family:'Bangers',cursive;
-      font-size:18px;
-      letter-spacing:0;
-      text-align:center;
-      pointer-events:none;
-      z-index:18;
-      white-space:normal;
-      transition:opacity .3s;
-      text-shadow:2px 2px 0 #000;
-      opacity:0;
-      width:max-content;
-      max-width:calc(100% - 40px);
-    }
-    .banner.show{opacity:1}
-    .banner.info{background:rgba(0,80,160,.92);color:#fff;border:2px solid rgba(255,255,255,.5)}
-    .banner.alert{background:linear-gradient(180deg,#ff3838,#a00);color:#fff;border:2px solid #fff;animation:pulse .35s infinite alternate}
-    .banner.success{background:linear-gradient(180deg,#34d058,#0a8030);color:#fff;border:2px solid #fff}
-    @keyframes pulse{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.07)}}
-
-    /* Action button */
-    .action{
-      position:absolute;
-      bottom:max(env(safe-area-inset-bottom,0),18px);
-      right:18px;
-      width:clamp(96px,22vw,140px);
-      height:clamp(96px,22vw,140px);
-      border-radius:50%;
-      border:5px solid rgba(255,255,255,.85);
-      box-shadow:0 8px 22px rgba(0,0,0,.5),inset 0 -6px 12px rgba(0,0,0,.3),inset 0 4px 8px rgba(255,255,255,.3);
-      font-family:'Bangers',cursive;
-      font-size:clamp(.9rem,3.4vw,1.3rem);
-      color:#fff;
-      text-shadow:2px 2px 0 rgba(0,0,0,.6);
-      cursor:pointer;
-      z-index:25;
-      display:flex;align-items:center;justify-content:center;
-      flex-direction:column;
-      gap:3px;
-      letter-spacing:.04em;
-      -webkit-appearance:none;
-      appearance:none;
-      outline:none;
-    }
-    .action .ico{font-size:1.6em;line-height:1}
-    .action:active{transform:scale(.92)}
-    .action.cast{background:radial-gradient(circle at 30% 30%,#56e57a,#1aa340 70%,#0d6f25)}
-    .action.charge{background:radial-gradient(circle at 30% 30%,#ffe066,#ff9800 70%,#c66200);animation:cglow .4s infinite alternate}
-    @keyframes cglow{from{box-shadow:0 8px 22px rgba(0,0,0,.5),inset 0 -6px 12px rgba(0,0,0,.3),0 0 0 rgba(255,200,0,0)}to{box-shadow:0 8px 22px rgba(0,0,0,.5),inset 0 -6px 12px rgba(0,0,0,.3),0 0 30px rgba(255,200,0,.8)}}
-    .action.hook{background:radial-gradient(circle at 30% 30%,#ff5b5b,#c00 70%,#700);animation:hk .25s infinite alternate}
-    @keyframes hk{from{transform:scale(1)}to{transform:scale(1.1)}}
-    .action.reel{background:radial-gradient(circle at 30% 30%,#ffd84a,#ff8800 70%,#b04000)}
-    .action.reel{
-      animation:reelPulse .7s ease-in-out infinite alternate;
-    }
-    @keyframes reelPulse{
-      from{box-shadow:0 8px 22px rgba(0,0,0,.5),inset 0 -6px 12px rgba(0,0,0,.3),0 0 0 rgba(255,216,74,0)}
-      to{box-shadow:0 8px 22px rgba(0,0,0,.5),inset 0 -6px 12px rgba(0,0,0,.3),0 0 28px rgba(255,216,74,.75)}
-    }
-    .action.idle{filter:grayscale(.5) brightness(.75)}
-
-    .cancel{
-      position:absolute;
-      bottom:max(env(safe-area-inset-bottom,0),26px);
-      left:16px;
-      padding:9px 16px;
-      border-radius:16px;
-      background:rgba(30,30,30,.9);
-      border:2px solid rgba(255,255,255,.4);
-      color:#fff;
-      font-weight:900;
-      font-size:clamp(.8rem,2.6vw,1rem);
-      cursor:pointer;
-      z-index:25;
-      box-shadow:0 4px 10px rgba(0,0,0,.4);
-      -webkit-appearance:none;
-      outline:none;
-    }
-    .cancel:active{transform:scale(.95)}
-
-    /* Power/tension meters */
-    .meter{
-      position:absolute;
-      left:50%;
-      bottom:18%;
-      transform:translateX(-50%);
-      width:min(80vw,360px);
-      height:36px;
-      background:rgba(0,0,0,.55);
-      border:3px solid rgba(255,255,255,.5);
-      border-radius:20px;
-      overflow:hidden;
-      z-index:22;
-      pointer-events:none;
-      box-shadow:0 6px 14px rgba(0,0,0,.4);
-      display:none;
-    }
-    .meter.show{display:block}
-    .meter-fill{
-      height:100%;
-      width:0%;
-      background:linear-gradient(90deg,#34d058 0%,#ffe066 40%,#ff8800 70%,#ff3030 100%);
-      transition:width .04s linear;
-      border-radius:16px 0 0 16px;
-    }
-    .meter-label{
-      position:absolute;inset:0;
-      display:flex;align-items:center;justify-content:center;
-      font-family:'Bangers',cursive;
-      font-size:.95rem;
-      color:#fff;
-      text-shadow:1px 1px 2px #000;
-      z-index:2;
-      letter-spacing:.05em;
-    }
-    .fight-tip{
-      position:absolute;
-      left:50%;
-      bottom:calc(18% + 46px);
-      transform:translateX(-50%);
-      display:none;
-      align-items:center;
-      gap:9px;
-      width:max-content;
-      max-width:calc(100% - 32px);
-      padding:8px 14px;
-      border-radius:18px;
-      background:rgba(5,22,42,.78);
-      color:#fff;
-      border:2px solid rgba(255,255,255,.45);
-      font-weight:900;
-      font-size:clamp(.82rem,3vw,1rem);
-      z-index:22;
-      pointer-events:none;
-      text-shadow:1px 1px 0 #000;
-      box-shadow:0 8px 20px rgba(0,0,0,.35);
-    }
-    .fight-tip.show{display:flex}
-    .fight-tip b{
-      color:#ffd84a;
-      font-family:'Bangers',cursive;
-      font-size:1.15em;
-      letter-spacing:.04em;
-    }
-    .fight-tip.run{
-      background:rgba(130,18,18,.84);
-      animation:tipShake .16s linear infinite alternate;
-    }
-    @keyframes tipShake{
-      from{transform:translateX(-50%) translateY(0)}
-      to{transform:translateX(-50%) translateY(-2px)}
-    }
-
-    /* Catch reveal */
-    .reveal{
-      position:absolute;inset:0;
-      background:radial-gradient(ellipse at center,rgba(0,30,80,.5) 0%,rgba(0,0,0,.92) 80%);
-      display:none;align-items:center;justify-content:center;
-      z-index:80;
-      flex-direction:column;
-      gap:14px;
-      padding:14px;
-    }
-    .reveal.show{display:flex}
-    .reveal-behavior{
-      margin:0;
-      max-width:430px;
-      text-align:center;
-      color:#e3eef0;
-      font-size:15px;
-      line-height:1.45;
-      letter-spacing:0;
-    }
-    .reveal-fish{
-      width:clamp(220px,55vw,400px);
-      height:clamp(220px,55vw,400px);
-      filter:drop-shadow(0 0 40px rgba(255,200,0,.5)) drop-shadow(0 12px 20px rgba(0,0,0,.7));
-      animation:fhop 1.4s ease infinite;
-      display:flex;align-items:center;justify-content:center;
-      position:relative;
-    }
-    @keyframes fhop{
-      0%,100%{transform:translateY(0) rotate(-6deg) scale(1)}
-      50%{transform:translateY(-18px) rotate(6deg) scale(1.04)}
-    }
-    .reveal-fish canvas{width:100%;height:100%;display:block}
-    .reveal-name{
-      font-family:'Bangers',cursive;
-      font-size:clamp(2rem,8vw,3.4rem);
-      color:#ffd84a;
-      text-shadow:3px 3px 0 #000,0 0 20px rgba(255,200,0,.6);
-      letter-spacing:.05em;
-    }
-    .reveal-stats{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
-    .reveal-stat{
-      background:rgba(255,255,255,.95);color:#000;
-      padding:7px 14px;border-radius:14px;
-      font-weight:900;font-size:clamp(.85rem,3vw,1.1rem);
-      border:2px solid #ffd84a;
-    }
-    .reveal-stat.pts{background:linear-gradient(180deg,#ffe066,#ff9800);color:#fff;text-shadow:1px 1px 0 #000}
-    .reveal-btn{
-      margin-top:10px;
-      padding:14px 28px;
-      border-radius:20px;
-      font-family:'Bangers',cursive;
-      font-size:clamp(1.2rem,4vw,1.6rem);
-      letter-spacing:.06em;
-      background:linear-gradient(180deg,#34d058,#0a8030);
-      color:#fff;
-      border:3px solid #fff;
-      cursor:pointer;
-      box-shadow:0 6px 14px rgba(0,0,0,.5);
-      text-shadow:2px 2px 0 #000;
-      -webkit-appearance:none;
-      outline:none;
-    }
-    .reveal-btn:active{transform:scale(.95)}
-
-    .mute{
-      position:absolute;
-      top:10px;right:10px;
-      width:42px;height:42px;
-      border-radius:50%;
-      background:rgba(20,40,60,.85);
-      border:2px solid rgba(255,255,255,.4);
-      color:#fff;
-      font-size:1.2rem;
-      cursor:pointer;
-      z-index:30;
-      display:flex;align-items:center;justify-content:center;
-      -webkit-appearance:none;
-      outline:none;
-    }
-    .home-btn{
-      position:absolute;
-      top:10px;right:60px;
-      width:42px;height:42px;
-      border-radius:50%;
-      background:rgba(20,40,60,.85);
-      border:2px solid rgba(255,255,255,.4);
-      color:#fff;
-      font-size:1.2rem;
-      cursor:pointer;
-      z-index:30;
-      display:flex;align-items:center;justify-content:center;
-      -webkit-appearance:none;
-      outline:none;
-      text-decoration:none;
-    }
-    .home-btn:active,.mute:active{transform:scale(.92)}
-    @media (max-height:650px){
-      .reveal{justify-content:flex-start;overflow-y:auto;gap:8px}
-      .reveal-fish{width:190px;height:190px;min-height:190px}
-    }
-    @media (max-height:500px){
-      .reveal{gap:6px;overflow-y:auto}
-      .reveal-fish{width:150px;height:150px;min-height:150px}
-      .reveal-name{font-size:1.6rem}
-      .reveal-btn{margin-top:0;padding:10px 24px}
-    }
-  </style>
+  <link rel="stylesheet" href="fishing.css?v=1217">
 </head>
 <body>
-<div id="game">
-  <div class="bg-scene"></div>
-  <img class="bg-photo" id="bgPhoto" alt="" />
-
+<main id="game">
   <canvas id="cv"></canvas>
-
-  <div class="hud">
-    <div class="pill">🐻 Очки:<span class="v" id="vScore">0</span></div>
-    <div class="pill">🐟 Поймал:<span class="v" id="vCaught">0</span></div>
-    <div class="pill">🏆 Рекорд:<span class="v" id="vRecord">0</span></div>
+  <header>
+    <a class="round" href="../index.html" aria-label="В главное меню" title="В главное меню">‹</a>
+    <div class="hud">
+      <span>Очки <b id="vScore">0</b></span>
+      <span>Поймал <b id="vCaught">0</b></span>
+      <span>Рекорд <b id="vRecord">0</b></span>
+    </div>
+    <button class="round" id="muteBtn" aria-label="Звук">🔊</button>
+  </header>
+  <div class="banner" id="banner" role="status"></div>
+  <div id="gear" hidden>
+    <button id="journalBtn"><span class="book" aria-hidden="true">📖</span>Мой улов <small id="collection"></small></button>
+    <button id="baitBtn"><span id="onHook"></span><span>Наживка<b id="baitName"></b></span><span aria-hidden="true">›</span></button>
   </div>
-
-  <a href="../index.html" class="home-btn" title="В главное меню">🏠</a>
-  <button class="mute" id="muteBtn">🔊</button>
-
-  <div class="banner" id="banner">Готов</div>
-
   <div class="meter" id="powerMeter">
     <div class="meter-fill" id="powerFill"></div>
-    <div class="meter-label">УДЕРЖИВАЙ — СИЛА ЗАБРОСА</div>
+    <div class="meter-label">Сила заброса</div>
   </div>
   <div class="meter" id="tensionMeter">
     <div class="meter-fill" id="tensionFill"></div>
-    <div class="meter-label" id="tensionLabel">НАТЯЖЕНИЕ ЛЕСКИ</div>
+    <div class="meter-label" id="tensionLabel"></div>
   </div>
-  <div class="fight-tip" id="fightTip">🎣 <span>Жми <b>ТЯНИ</b>, когда леска зелёная</span></div>
-
+  <div class="fight-tip" id="fightTip"></div>
   <button class="cancel" id="cancelBtn" style="display:none">↩ Смотать</button>
   <button class="action cast" id="actionBtn" style="display:none">
-    <span class="ico" id="actionIco">🎣</span>
-    <span id="actionText">ЗАБРОС</span>
+    <span id="actionIco" aria-hidden="true"></span><span id="actionText"></span>
   </button>
 
-  <div class="reveal" id="reveal">
-    <div class="reveal-fish">
-      <canvas id="revealCv" width="400" height="400"></canvas>
+  <section class="reveal" id="reveal" aria-labelledby="revealName">
+    <div class="prize">
+      <div id="achievement"></div>
+      <h1 id="revealName"></h1>
+      <canvas id="revealCv" width="640" height="320"></canvas>
+      <div class="stats"><b id="revealWeight"></b><b id="revealPoints"></b></div>
+      <p id="revealBehavior"></p>
+      <b id="caughtBait"></b>
+      <div class="choices"><button id="showCatches">Мой улов</button><button class="primary" id="revealNext">Дальше</button></div>
     </div>
-    <div class="reveal-name" id="revealName">Карась</div>
-    <p class="reveal-behavior" id="revealBehavior"></p>
-    <div class="reveal-stats">
-      <div class="reveal-stat" id="revealWeight">1.2 кг</div>
-      <div class="reveal-stat pts" id="revealPoints">+5 очков</div>
-    </div>
-    <button class="reveal-btn" id="revealNext">ДАЛЬШЕ →</button>
-  </div>
-
-  <div class="menu" id="menu">
-    <div class="menu-card">
-      <h1>🎣 РЫБАЛКА</h1>
-      <div class="sub">СИМУЛЯТОР</div>
-      <p><b>1.</b> Зажми зелёную кнопку — копится сила</p>
-      <p><b>2.</b> Отпусти — поплавок летит в воду</p>
-      <p><b>3.</b> Поплавок поднимается, ныряет или уходит вбок</p>
-      <p><b>4.</b> Жми <b>ПОДСЕЧЬ</b>, когда появится кнопка</p>
-      <p><b>5.</b> Тапай <b>ТЯНИ</b>, не порви леску!</p>
-      <button class="start-btn" id="startBtn" type="button">▶ НАЧАТЬ ИГРУ</button>
-      <a href="../index.html" class="back-link">⬅ В МЕНЮ</a>
-    </div>
-  </div>
-</div>
-
-<script>
-// ============== Top-level: bind start button BEFORE anything else ==============
-document.getElementById('startBtn').addEventListener('click', function(e){
-  e.preventDefault();
-  document.getElementById('menu').classList.add('hide');
-  if(window.__startFishing) window.__startFishing();
-});
-document.getElementById('startBtn').addEventListener('touchend', function(e){
-  e.preventDefault();
-  document.getElementById('menu').classList.add('hide');
-  if(window.__startFishing) window.__startFishing();
-}, {passive:false});
-</script>
-
-<script src="fishing-species.js?v=20261106"></script>
+  </section>
+  <dialog id="tackle" aria-labelledby="panelTitle">
+    <div class="panel-top"><h2 id="panelTitle"></h2><button class="round" id="closePanel" aria-label="Закрыть">×</button></div>
+    <section id="baitPanel">
+      <div id="baitList"></div>
+      <div id="preview">
+        <svg width="66" height="86" viewBox="0 0 66 86" fill="none" stroke="#396573" stroke-width="4" aria-hidden="true">
+          <circle cx="45" cy="8" r="5"/><path d="M45 13V60a17 17 0 1 1-34 0V43l8 13"/>
+        </svg><span id="sample"></span>
+        <div><b>Чаще клюют</b><div id="targets"></div></div>
+      </div>
+      <p id="also"></p>
+      <button class="primary" id="attach">Насадить на крючок</button>
+    </section>
+    <section id="journalPanel">
+      <div id="totals"></div>
+      <div class="tabs"><button id="history">Весь улов</button><button id="species">Все виды</button></div>
+      <div id="entries"></div>
+    </section>
+  </dialog>
+</main>
+<script src="fishing-species.js?v=1217"></script>
+<script src="fishing-bait.js?v=1217"></script>
+<script src="fishing-audio.js?v=1217"></script>
+<script src="fishing-journal.js?v=1217"></script>
 <script>
 (function(){
 'use strict';
@@ -495,8 +85,9 @@ let W=0, H=0, DPR=1;
 
 let phase = 'menu'; // menu|ready|charging|casting|waiting|nibble|bite|fight|catch|miss
 let score = 0, caught = 0;
-let record = parseInt(localStorage.getItem('fishingR2')||'0');
-let muted = localStorage.getItem('fishingM2')==='1';
+const logbook = FishingJournal.create();
+let record = Number(logbook.read('fishingR2')) || 0;
+let muted = logbook.read('fishingM2')==='1';
 
 let charging = false, chargeStart = 0, castPower = 0;
 let floatX=-100, floatY=-100, floatTargetX=0, floatTargetY=0;
@@ -522,9 +113,11 @@ let hiddenAt = null;
 
 // ============== FISH ==============
 const FISH = FishingSpecies.fish;
+const atlas=new Image();
+atlas.src='fish.webp';
 const WATER_FISH = FISH.filter(f=>!f.junk);
 function pickFish(){
-  const fish = mkFish(FishingSpecies.choose(Math.random, previousFish));
+  const fish = mkFish(FishingBait.choose(logbook.bait.id, previousFish));
   previousFish = fish.name;
   return fish;
 }
@@ -570,73 +163,8 @@ function audio(){
     return _ac;
   }catch(e){ return null; }
 }
-function pTone(freq, dur, type='sine', vol=.18){
-  if(muted) return; const a=audio(); if(!a) return;
-  const o=a.createOscillator(), g=a.createGain();
-  o.type=type; o.frequency.value=freq;
-  g.gain.setValueAtTime(.0001, a.currentTime);
-  g.gain.exponentialRampToValueAtTime(vol, a.currentTime+.02);
-  g.gain.exponentialRampToValueAtTime(.0001, a.currentTime+dur);
-  o.connect(g); g.connect(a.destination);
-  o.start(); o.stop(a.currentTime+dur);
-}
-function pCast(){ if(muted) return; const a=audio(); if(!a) return;
-  const o=a.createOscillator(),g=a.createGain();
-  o.type='triangle'; o.frequency.setValueAtTime(800,a.currentTime);
-  o.frequency.exponentialRampToValueAtTime(180, a.currentTime+.4);
-  g.gain.setValueAtTime(.0001,a.currentTime);
-  g.gain.exponentialRampToValueAtTime(.18,a.currentTime+.05);
-  g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+.4);
-  o.connect(g); g.connect(a.destination);
-  o.start(); o.stop(a.currentTime+.4);
-}
-function pSplash(){ if(muted) return; const a=audio(); if(!a) return;
-  const buf=a.createBuffer(1,a.sampleRate*.4,a.sampleRate);
-  const d=buf.getChannelData(0);
-  for(let i=0;i<d.length;i++){ const t=i/d.length; d[i]=(Math.random()*2-1)*(1-t)*Math.exp(-t*4); }
-  const src=a.createBufferSource(); src.buffer=buf;
-  const bp=a.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=900; bp.Q.value=2;
-  const g=a.createGain(); g.gain.value=.3;
-  src.connect(bp); bp.connect(g); g.connect(a.destination); src.start();
-}
-function pNibble(){ pTone(500,.08,'sine',.12); setTimeout(()=>pTone(540,.08,'sine',.12),60); }
-function pBite(){ if(muted) return; const a=audio(); if(!a) return;
-  const o=a.createOscillator(),g=a.createGain(),bp=a.createBiquadFilter();
-  o.type='sine'; o.frequency.setValueAtTime(280,a.currentTime);
-  o.frequency.exponentialRampToValueAtTime(80,a.currentTime+.4);
-  bp.type='lowpass'; bp.frequency.value=600;
-  g.gain.setValueAtTime(.0001,a.currentTime);
-  g.gain.exponentialRampToValueAtTime(.32,a.currentTime+.04);
-  g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+.5);
-  o.connect(bp); bp.connect(g); g.connect(a.destination);
-  o.start(); o.stop(a.currentTime+.5);
-}
-function pHook(){ pTone(800,.1,'square',.2); setTimeout(()=>pTone(1200,.1,'square',.2),60); }
-function pReel(){
-  if(muted) return;
-  pTone(180,.08,'sawtooth',.10);
-  setTimeout(()=>pTone(260,.07,'triangle',.08),45);
-}
-function pLineStrain(){
-  if(muted) return;
-  pTone(720,.09,'sine',.08);
-  setTimeout(()=>pTone(520,.12,'triangle',.06),70);
-}
-function pFishRun(){
-  if(muted) return;
-  pTone(140,.18,'sawtooth',.12);
-  setTimeout(()=>pTone(110,.16,'sawtooth',.1),120);
-}
-function pCatch(){
-  [523,659,784,1046].forEach((f,i)=>setTimeout(()=>pTone(f,.25,'triangle',.18), i*100));
-}
-function pBreak(){ if(muted) return; const a=audio(); if(!a) return;
-  const buf=a.createBuffer(1,a.sampleRate*.3,a.sampleRate);
-  const d=buf.getChannelData(0);
-  for(let i=0;i<d.length;i++){ const t=i/d.length; d[i]=(Math.random()*2-1)*Math.exp(-t*8); }
-  const src=a.createBufferSource(); src.buffer=buf;
-  const g=a.createGain(); g.gain.value=.4;
-  src.connect(g); g.connect(a.destination); src.start();
+function play(event){
+  if(!muted && window.FishingAudio) FishingAudio.play(audio(),event);
 }
 
 function haptic(pattern){
@@ -675,13 +203,15 @@ function setBanner(text, type='info', dur=0){
 function hideBanner(){ banner.classList.remove('show'); }
 
 function setAction(mode){
+  document.getElementById('gear').hidden=mode!=='cast';
   actionBtn.style.display='';
   actionBtn.className = 'action '+mode;
-  if(mode==='cast'){ actionIco.textContent='🎣'; actionText.textContent='ЗАБРОС'; }
-  else if(mode==='charge'){ actionIco.textContent='💪'; actionText.textContent='ОТПУСТИ!'; }
-  else if(mode==='hook'){ actionIco.textContent='⚡'; actionText.textContent='ПОДСЕЧЬ!'; }
-  else if(mode==='reel'){ actionIco.textContent='🌀'; actionText.textContent='ТЯНИ!'; }
-  else if(mode==='idle'){ actionIco.textContent='⏳'; actionText.textContent='ЖДИ...'; }
+  const [icon,label]={
+    cast:['🎣','Заброс'],charge:['↑','Отпусти'],hook:['⚡','Подсеки'],
+    reel:['↻','Тяни'],idle:['…','Жди'],rest:['Ⅱ','Жди']
+  }[mode];
+  actionIco.textContent=icon;
+  actionText.textContent=label;
 }
 function hideAction(){ actionBtn.style.display='none'; }
 function showCancel(s){ cancelBtn.style.display = s?'':'none'; }
@@ -694,38 +224,34 @@ function updScore(){
 updScore();
 
 // Mute
-muteBtn.textContent = muted?'🔇':'🔊';
-muteBtn.addEventListener('click', e=>{
-  muted = !muted;
-  localStorage.setItem('fishingM2', muted?'1':'0');
+function soundState(){
   muteBtn.textContent = muted?'🔇':'🔊';
+  muteBtn.title = muted?'Включить звук':'Выключить звук';
+  muteBtn.setAttribute('aria-label',muteBtn.title);
+}
+soundState();
+muteBtn.addEventListener('click', ()=>{
+  muted = !muted;
+  logbook.write('fishingM2', muted?'1':'0');
+  soundState();
+  play('bait');
 });
 
-// ============== PHASE TRANSITIONS ==============
 function toReady(){
-  phase='ready';
-  document.getElementById('menu').classList.add('hide');
-  reveal.classList.remove('show');
-  setAction('cast');
-  showCancel(false);
-  setBanner('🎣 Зажми и держи кнопку для заброса', 'info', 2500);
-  powerMeter.classList.remove('show');
-  tensionMeter.classList.remove('show');
-  fightTip.classList.remove('show','run');
-  floatX=-100; floatY=-100;
-  visibleFish=[];
+  reelIn();
+  setBanner('Зажми «Заброс» и отпусти', 'info', 5200);
 }
-window.__startFishing = toReady; // exposed to top-level start handler
 
 function startCharge(){
   if(phase!=='ready') return;
+  if(!muted) audio();
   phase='charging';
   charging=true;
   chargeStart=performance.now();
   castPower=0;
   setAction('charge');
   powerMeter.classList.add('show');
-  setBanner('💪 СИЛА ЗАБРОСА', 'info');
+  setBanner('Отпусти для заброса', 'info');
 }
 function releaseCharge(){
   if(phase!=='charging') return;
@@ -736,12 +262,12 @@ function releaseCharge(){
 function doCast(){
   phase='casting';
   hideBanner(); hideAction();
-  pCast();
+  play('cast');
   const power01 = Math.max(0.15, castPower/100);
   const tip = getRodTip();
   castStartX=tip.x; castStartY=tip.y;
   floatTargetX = W*0.18 + (W*0.62)*power01;
-  floatTargetY = H*(0.55 + 0.15*power01);
+  floatTargetY = H*(0.45 + 0.1*power01);
   castFlightStart = performance.now();
   castFlightDur = 600 + 200*power01;
   floatX=castStartX; floatY=castStartY;
@@ -750,14 +276,15 @@ function arrived(){
   phase='waiting';
   currentFish = pickFish();
   splashTime=performance.now(); splashX=floatX; splashY=floatY;
-  pSplash();
+  play('splash');
   setBanner('🌊 Жди клёва...', 'info', 2000);
   setAction('idle'); showCancel(true);
   waitTimer = performance.now() + 2000 + Math.random()*4000;
   visibleFish=[];
+  const pool=FishingBait.targets(logbook.bait.id);
   const cnt = 2 + Math.floor(Math.random()*3);
   for(let i=0;i<cnt;i++){
-    const fishType = WATER_FISH[Math.floor(Math.random()*WATER_FISH.length)];
+    const fishType = i===0 && !currentFish.junk ? currentFish : pool[Math.floor(Math.random()*pool.length)];
     visibleFish.push({
       x: floatTargetX + (Math.random()-0.5)*W*0.4,
       y: floatTargetY + 30 + Math.random()*(H*0.25),
@@ -778,10 +305,10 @@ function startNibble(){
 function startBite(){
   phase='bite';
   biteStartTime = performance.now();
-  biteEndTime = biteStartTime + currentFish.profile.strike.window;
-  setBanner('⚡ ПОДСЕКАЙ! '+currentFish.profile.strike.text, 'alert');
+  biteEndTime = biteStartTime + currentFish.profile.strike.window + 800;
+  setBanner('Подсекай!', 'alert');
   setAction('hook'); showCancel(false);
-  pBite();
+  play('bite');
   haptic([25,35,35]);
 }
 function missedBite(){
@@ -789,7 +316,7 @@ function missedBite(){
   phase='miss';
   hideAction(); showCancel(false);
   setBanner('🐟 Сорвалась...', 'alert', 1500);
-  pBreak();
+  play('break');
   setTimeout(reelIn, 800);
 }
 function hookIt(){
@@ -806,14 +333,13 @@ function hookIt(){
   setAction('reel'); showCancel(false);
   tensionMeter.classList.add('show');
   fightTip.classList.add('show');
-  fightTip.classList.remove('run');
-  fightTip.innerHTML = '🎣 <span>Жми <b>ТЯНИ</b>, когда леска зелёная</span>';
-  setBanner('🎣 ТЯНИ В РИТМ! Рыба будет делать рывки', 'info', 2800);
-  pHook();
+  hideBanner();
+  fightTip.textContent='Тяни короткими нажатиями';
+  play('hook');
   haptic([18,45,28]);
 }
 function reelTap(){
-  if(phase!=='fight') return;
+  if(phase!=='fight' || fishHP<=0 || actionBtn.className==='action rest') return;
   const now = performance.now();
   if(now-lastReelTapAt<200) return;
   if(advanceFight(now)) return;
@@ -822,7 +348,7 @@ function reelTap(){
   fishHP = Math.max(0, fishHP - (inRun ? (2.2 + Math.random()*2.4) : (3.6 + Math.random()*3.2)));
   tensionPct += inRun ? (5.5 + Math.random()*4.5) : (3.2 + Math.random()*3.2);
   if(tensionPct>100) tensionPct=100;
-  pReel();
+  play('reel');
   hapticLimited(inRun ? [18,30,28] : 14, inRun ? 90 : 130);
 }
 function between(range){ return range[0]+Math.random()*(range[1]-range[0]); }
@@ -845,8 +371,7 @@ function advanceFight(now){
   fightUpdatedAt=now;
   if(startedRun && now<fishRunUntil){
     splashTime=now; splashX=floatX; splashY=floatY+5;
-    setBanner('🐟 Рыба тянет! Ослабь леску!', 'alert', 900);
-    pFishRun(); haptic([35,35,45,35,55]);
+    play('run'); haptic([35,35,45,35,55]);
   }
   return tensionPct>=100;
 }
@@ -872,46 +397,42 @@ function doCatch(){
     score = Math.max(0, score + currentFish.points);
     updScore();
     setBanner('🥾 '+currentFish.name+' '+currentFish.points+' очков', 'alert', 1500);
-    pBreak();
+    play('break');
     showReveal(currentFish);
     return;
   }
   score += currentFish.points;
   caught += 1;
-  if(score>record){ record=score; localStorage.setItem('fishingR2', record); }
+  if(score>record){ record=score; logbook.write('fishingR2', record); }
   updScore();
-  pCatch();
+  play('catch');
   haptic([35,45,35,45,80]);
   showReveal(currentFish);
 }
 function showReveal(f){
   document.getElementById('revealName').textContent = f.name;
   document.getElementById('revealBehavior').textContent = f.profile.note;
-  document.getElementById('revealWeight').textContent = f.weight+' кг';
-  const pt = f.points>=0 ? '+'+f.points+' очков' : f.points+' очков';
-  document.getElementById('revealPoints').textContent = pt;
-  document.getElementById('revealPoints').style.background = f.points>=0
-    ? 'linear-gradient(180deg,#ffe066,#ff9800)'
-    : 'linear-gradient(180deg,#888,#444)';
-  // Draw fish on reveal canvas
+  hideBanner();
+  document.getElementById('achievement').textContent=logbook.add(f);
+  document.getElementById('caughtBait').textContent='Наживка · '+logbook.bait.name;
+  document.getElementById('revealWeight').textContent=logbook.weight(Math.round(f.weight*1000));
+  const n=Math.abs(f.points);
+  const unit=n%100>=11 && n%100<=14?'очков':n%10===1?'очко':[2,3,4].includes(n%10)?'очка':'очков';
+  document.getElementById('revealPoints').textContent=(f.points>0?'+':'')+f.points+' '+unit;
   reveal.classList.add('show');
   drawRevealFish(f);
 }
-let revealAnimRunning = false;
+
 function drawRevealFish(f){
   const cv2 = document.getElementById('revealCv');
   if(!cv2) return;
   const c2 = cv2.getContext('2d');
-  cv2.width = 400; cv2.height = 400;
-  let frame = 0;
-  if(revealAnimRunning) return;
-  revealAnimRunning = true;
+  const start=performance.now();
   function step(){
-    if(!reveal.classList.contains('show')){ revealAnimRunning=false; return; }
-    c2.clearRect(0,0,400,400);
-    const wag = frame*0.08;
-    drawFishByName(c2, f.name, 200, 200, 110, Math.sin(frame*0.04)*0.1, wag);
-    frame++;
+    if(phase!=='catch' || currentFish!==f) return;
+    const t=(performance.now()-start)/1000;
+    c2.clearRect(0,0,640,320);
+    drawFishByName(c2, f.name, 320,160, f.junk?145:235, Math.sin(t*1.6)*.025, t*3);
     requestAnimationFrame(step);
   }
   step();
@@ -921,55 +442,16 @@ function reelIn(){
   reveal.classList.remove('show');
   setAction('cast'); showCancel(false);
   powerMeter.classList.remove('show'); tensionMeter.classList.remove('show'); fightTip.classList.remove('show','run');
-  setBanner('🎣 Удочка готова к забросу', 'info', 1500);
+  setBanner('Удочка готова', 'info', 1500);
   floatX=-100; floatY=-100; visibleFish=[]; currentFish=null;
 }
 
-// ============== LOCAL BG IMAGE (non-blocking) ==============
-const bgPhoto = document.getElementById('bgPhoto');
-bgPhoto.onload = ()=>bgPhoto.classList.add('loaded');
-bgPhoto.onerror = ()=>{};
-bgPhoto.src = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(`
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 576">
-  <defs>
-    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#79c7f2"/>
-      <stop offset=".48" stop-color="#d9f3ff"/>
-      <stop offset="1" stop-color="#4f9fc5"/>
-    </linearGradient>
-    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#58b8d4"/>
-      <stop offset=".52" stop-color="#1f78a8"/>
-      <stop offset="1" stop-color="#0d3d68"/>
-    </linearGradient>
-    <linearGradient id="dock" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#6b3f1f"/>
-      <stop offset=".5" stop-color="#a66b38"/>
-      <stop offset="1" stop-color="#5c351a"/>
-    </linearGradient>
-  </defs>
-  <rect width="1024" height="576" fill="url(#sky)"/>
-  <circle cx="830" cy="86" r="52" fill="#fff3a6" opacity=".9"/>
-  <path d="M0 255 L80 180 L160 232 L260 145 L375 232 L510 125 L660 245 L775 165 L910 242 L1024 178 V315 H0Z" fill="#697f93" opacity=".78"/>
-  <path d="M0 292 C120 228 240 295 350 246 C470 192 585 295 720 235 C850 178 930 258 1024 220 V350 H0Z" fill="#2f6f48"/>
-  <path d="M0 332 C160 304 285 332 410 306 C575 270 710 333 875 296 C940 281 992 286 1024 292 V576 H0Z" fill="url(#water)"/>
-  <g opacity=".38" stroke="#d6f7ff" stroke-width="3">
-    <path d="M35 376 C120 360 190 392 282 374"/>
-    <path d="M420 390 C520 370 610 406 735 382"/>
-    <path d="M110 462 C250 430 370 480 520 450"/>
-    <path d="M645 486 C770 458 884 496 1005 468"/>
-  </g>
-  <g transform="translate(0 398)">
-    <path d="M0 178 L430 88 L640 178 Z" fill="url(#dock)"/>
-    <g stroke="#4b2b14" stroke-width="7" opacity=".75">
-      <path d="M50 168 L432 86"/>
-      <path d="M160 178 L485 102"/>
-      <path d="M280 178 L545 128"/>
-      <path d="M18 156 L574 156"/>
-      <path d="M110 132 L505 132"/>
-    </g>
-  </g>
-</svg>`);
+logbook.bind(() => {
+  play('bait');
+  haptic(18);
+  setBanner('На крючке · '+logbook.bait.name,'success',2200);
+});
+toReady();
 
 // ============== INPUT ==============
 function aDown(e){
@@ -986,7 +468,8 @@ actionBtn.addEventListener('mousedown', aDown);
 actionBtn.addEventListener('mouseup', aUp);
 actionBtn.addEventListener('touchstart', aDown, {passive:false});
 actionBtn.addEventListener('touchend', aUp, {passive:false});
-actionBtn.addEventListener('touchcancel', aUp, {passive:false});
+actionBtn.addEventListener('touchcancel', ()=>{ if(charging){ charging=false; toReady(); } });
+actionBtn.addEventListener('click', e=>{ if(e.detail===0){ aDown(e); aUp(e); } });
 actionBtn.addEventListener('mouseleave', e=>{ if(charging) releaseCharge(); });
 
 cancelBtn.addEventListener('click', e=>{ e.preventDefault(); reelIn(); });
@@ -995,11 +478,11 @@ document.getElementById('revealNext').addEventListener('click', e=>{ e.preventDe
 cv.addEventListener('click', e=>{ if(phase==='bite') hookIt(); });
 
 // ============== ROD POSITION ==============
-function getHandle(){ return { x: W*0.85, y: H*0.94 }; }
+function getHandle(){ return { x: W*.85, y: H-Math.min(164,H*.24) }; }
 function getRodTip(){
   const h = getHandle();
   let tipX, tipY;
-  const baseLen = Math.min(W,H)*0.7;
+  const baseLen = Math.min(W*.77,H*.55);
   if(phase==='charging'){
     const t = Math.min(1, castPower/100);
     const a = -Math.PI*0.95 + t*0.15;
@@ -1046,7 +529,7 @@ function update(dt){
       pullSplashed = true;
       splashTime = performance.now();
       splashX = floatX; splashY = waterY;
-      pSplash();
+      play('splash');
     }
     return;
   }
@@ -1080,12 +563,12 @@ function update(dt){
     floatX=Math.max(22,Math.min(W-22,floatTargetX+pose.side));
     floatY=floatTargetY;
     if(phase==='nibble'){
-      if(pose.stage!==nibbleStage){
+      if(nibbleStage===-1){
         nibbleStage=pose.stage;
-        setBanner('🐟 '+pose.text, 'info');
+        setBanner('Клюёт… Подожди', 'info');
       }
       if(pose.pulse>=0 && pose.pulse!==nibblePulse){
-        nibblePulse=pose.pulse; pNibble(); haptic(12);
+        nibblePulse=pose.pulse; play('nibble'); haptic(12);
       }
     } else if(now>=biteEndTime){ missedBite(); floatSubmerge=0; }
   } else {
@@ -1097,33 +580,19 @@ function update(dt){
     const profile = currentFish.profile;
     const alreadyBroken=advanceFight(now);
     const inRun = now < fishRunUntil;
-    if(inRun){
-      fightTip.classList.add('run');
-      fightTip.innerHTML = '🐟 <span><b>ОТПУСТИ!</b> Рыба тащит леску</span>';
-    } else if(tensionPct < 32){
-      fightTip.classList.remove('run');
-      fightTip.innerHTML = '✅ <span>Сейчас можно <b>ТЯНУТЬ</b></span>';
-    } else if(tensionPct > 68){
-      fightTip.classList.remove('run');
-      fightTip.innerHTML = '⚠️ <span>Леска тугая, <b>ПОДОЖДИ</b></span>';
-    } else {
-      fightTip.classList.remove('run');
-      fightTip.innerHTML = '🎣 <span>Тяни короткими нажатиями</span>';
-    }
+    const rest=inRun || tensionPct>=40 || fishHP<=0;
+    if(rest!==(actionBtn.className==='action rest')) setAction(rest?'rest':'reel');
+    const tip=fishHP<=0?'Рыба устала, подожди':inRun?'Рывок! Отпусти леску':rest?'Леска натянута, подожди':'Тяни короткими нажатиями';
+    if(fightTip.textContent!==tip) fightTip.textContent=tip;
     if(inRun){
       hapticLimited([12+Math.round(profile.pull*.6),30,18], Math.max(160,650-profile.rhythm*50));
-      if(Math.random() < dt*1.8) pLineStrain();
+      if(Math.random() < dt*1.8) play('strain');
     }
     tensionFill.style.width = Math.min(100,tensionPct)+'%';
-    let lab='НАТЯЖЕНИЕ ЛЕСКИ';
-    if(tensionPct<30) lab='🟢 МОЖНО ТЯНУТЬ!';
-    else if(tensionPct<65) lab='🟡 ОСТОРОЖНО...';
-    else if(tensionPct<88) lab='🟠 ОСЛАБЬ ЛЕСКУ!';
-    else lab='🔴 ПОРВЕТСЯ!';
-    tensionLabel.textContent = lab;
+    tensionLabel.textContent = 'Натяжение · '+Math.min(100,Math.round(tensionPct))+'%';
     if(alreadyBroken || tensionPct>=100){
-      setBanner('💥 ЛЕСКА ПОРВАЛАСЬ!','alert',1800);
-      pBreak(); tensionMeter.classList.remove('show');
+      setBanner('Леска порвалась!','alert',1800);
+      play('break'); tensionMeter.classList.remove('show');
       fightTip.classList.remove('show','run'); hideAction();
       haptic([90,45,120]);
       setTimeout(reelIn, 1500); phase='miss';
@@ -1131,7 +600,7 @@ function update(dt){
     }
     if(performance.now()>fightEndTime){
       setBanner('🐟 Рыба сорвалась!','alert',1800);
-      pBreak(); tensionMeter.classList.remove('show');
+      play('break'); tensionMeter.classList.remove('show');
       fightTip.classList.remove('show','run'); hideAction();
       haptic([45,50,45]);
       setTimeout(reelIn, 1500); phase='miss';
@@ -1257,6 +726,21 @@ function drawSplash(){
     const r = 10+i*15+t*40;
     ctx.beginPath(); ctx.ellipse(splashX,splashY+3,r,r*0.35,0,0,Math.PI*2); ctx.stroke();
   }
+}
+const baitArt=new Image();
+baitArt.src='baits.webp';
+function drawBait(){
+  const tip=getRodTip(), length=Math.min(H*.13,88);
+  const x=tip.x+Math.sin(waterTime*2)*6, y=tip.y+length;
+  ctx.save();
+  ctx.strokeStyle='#ffffffed'; ctx.lineWidth=1.6;
+  ctx.beginPath(); ctx.moveTo(tip.x,tip.y); ctx.lineTo(x,y); ctx.stroke();
+  ctx.strokeStyle='#10343b'; ctx.lineWidth=2.8;
+  ctx.beginPath(); ctx.moveTo(x,y-12);ctx.lineTo(x,y+7);
+  ctx.arc(x-7,y+7,7,0,Math.PI);ctx.lineTo(x-14,y-2);ctx.stroke();
+  const i=FishingBait.baits.indexOf(logbook.bait);
+  if(baitArt.naturalWidth) ctx.drawImage(baitArt,i%3*192,Math.floor(i/3)*192,192,192,x-26,y-10,32,32);
+  ctx.restore();
 }
 function drawLine(){
   if(phase==='ready'||phase==='charging'||phase==='menu') return;
@@ -1417,18 +901,6 @@ function drawHand(hx,hy,rodAng){
   ctx.beginPath(); ctx.ellipse(hx+Math.cos(ta)*12,hy+Math.sin(ta)*12,5,8,ta,0,Math.PI*2); ctx.fill(); ctx.stroke();
   ctx.restore();
 }
-function drawDock(){
-  const dh = H*0.07;
-  const g = ctx.createLinearGradient(0,H-dh,0,H);
-  g.addColorStop(0,'rgba(100,60,25,.85)'); g.addColorStop(1,'rgba(60,35,15,.95)');
-  ctx.fillStyle=g; ctx.fillRect(0,H-dh,W,dh);
-  ctx.strokeStyle='rgba(0,0,0,.4)'; ctx.lineWidth=1.5;
-  for(let i=0;i<8;i++){
-    const x = (i+0.5)*W/8;
-    ctx.beginPath(); ctx.moveTo(x,H-dh); ctx.lineTo(x,H); ctx.stroke();
-  }
-}
-
 // ============== FISH DRAWERS ==============
 function drawCarp(c, sz, wag){
   // Карась — round golden body
@@ -1833,7 +1305,16 @@ function drawFishByName(c, name, x, y, sz, angle, wag){
   c.save();
   c.translate(x,y);
   c.rotate(angle||0);
-  if(name==='Карась') drawCarp(c,sz,wag);
+  const index=WATER_FISH.findIndex(f=>f.name===name);
+  if(index>=0 && atlas.naturalWidth){
+    const w=sz>200 ? (name==='Золотая'?383:['Карась','Лещ'].includes(name)?436:520) : sz*2.35;
+    const yCenter=[168,474,784,1086][Math.floor(index/4)];
+    const xStart=[0,314,626,940][index%4];
+    const cropW=[312,310,313,314][index%4];
+    const h=248*w/cropW;
+    c.drawImage(atlas,xStart,yCenter-124,cropW,248,-w/2,-h/2,w,h);
+  }
+  else if(name==='Карась') drawCarp(c,sz,wag);
   else if(name==='Окунь') drawPerch(c,sz,wag);
   else if(name==='Лещ') drawBream(c,sz,wag);
   else if(name==='Щука') drawPike(c,sz,wag);
@@ -1854,7 +1335,7 @@ function drawFishOnHook(){
   // Hook fish at floatX, floatY
   // Fish hangs vertically with tail down (rotated 90deg)
   // Fish wags during pulling
-  let angle = Math.PI/2; // hanging down
+  let angle = -Math.PI/2;
   // Slight sway
   angle += Math.sin(performance.now()/180)*0.15;
   // Water drops if recently came out of water
@@ -1884,8 +1365,9 @@ function render(){
   drawShimmer();
   drawFishUnder();
   if(performance.now()-splashTime<600) drawSplash();
-  drawDock();
+
   if(phase!=='pulling') drawFloat();
+  if(phase==='ready') drawBait();
   drawLine();
   drawRod();
   if(phase==='pulling') drawFishOnHook();

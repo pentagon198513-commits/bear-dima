@@ -21,6 +21,9 @@ function loadGame(file, expose, saved = {}) {
       classList: {add: (...names) => names.forEach(n => classes.add(n)),
         remove: (...names) => names.forEach(n => classes.delete(n)), contains: n => classes.has(n)},
       addEventListener: (name, fn) => { el.listeners[name] = fn; }, appendChild() {},
+      children:[], append(...items){this.children.push(...items);},
+      replaceChildren(...items){this.children=items;}, remove(){},
+      setAttribute(key,value){this[key]=value;}, showModal(){this.open=true;}, close(){this.open=false;},
       getContext: () => new Proxy({globalAlpha:1}, {get: (target, key) => key in target ? target[key] : (...args) => {
         el.drawCalls++;
         assert.ok(args.every(arg=>typeof arg!=='number' || Number.isFinite(arg)), 'Рисование не должно получать неверные координаты');
@@ -57,7 +60,12 @@ function loadGame(file, expose, saved = {}) {
   let seed=12345;
   context.Math.random=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
   vm.createContext(context);
-  if(file==='games/fishing.html') vm.runInContext(fs.readFileSync(path.join(root,'games/fishing-species.js'),'utf8'),context);
+  if(file==='games/fishing.html'){
+    const html=fs.readFileSync(path.join(root,file),'utf8');
+    for(const [,name] of html.matchAll(/<script src="(fishing-[\w-]+\.js)/g)){
+      vm.runInContext(fs.readFileSync(path.join(root,'games',name),'utf8'),context);
+    }
+  }
   const code = scripts(file).at(-1);
   const end = code.lastIndexOf('})();');
   const insertion = end > 0 ? end : code.length;
@@ -76,7 +84,7 @@ for (const file of ['index.html', ...fs.readdirSync(path.join(root, 'games')).fi
 
 const fishing = loadGame('games/fishing.html', `{
   missedBite, update, loop, doCatch, resize, hookIt, reelTap,
-  species:FishingSpecies,
+  species:FishingSpecies, baits:FishingBait, logbook, pickFish, toReady, startCharge,
   bite() { currentFish=mkFish(FISH[0]); phase='bite'; biteEndTime=1; },
   catchFish(junk=false) { currentFish=mkFish(FISH.find(f=>!!f.junk===junk)); score=20; doCatch(); },
   prepare(index,edge=1) { currentFish=mkFish(FISH[index]); currentFish.hp=FISH[index].fightHP*1.3; floatTargetX=edge<0?22:W-22; floatTargetY=H*.6; startNibble(); },
@@ -169,6 +177,47 @@ for(const frameMs of [1000,100,1000/60]){
   assert.ok(Math.abs(fishing.api.stats().tension-30)<.01,'Рывки и отдых должны одинаково считаться при любом числе кадров');
 }
 
+const saved={fishingM2:'1',fishingR2:'62',fishingLog1:'bad'};
+const play=()=>loadGame('games/fishing.html','{logbook,pickFish,startCharge,phase:()=>phase,catchOne(junk=false){currentFish=mkFish(junk?FISH.find(f=>f.junk):FISH[9]);doCatch();}}',saved);
+const trip=play();
+const click=id=>trip.elements.get(id).listeners.click({});
+const types=new Set();
+for(const bait of fishing.api.baits.baits){
+  const pool=fishing.api.baits.targets(bait.id);
+  assert.ok(pool.length>=4 && pool.length<16);
+  for(let i=0;i<10000;i++){
+    const f=fishing.api.baits.choose(bait.id,'',()=>i/10000);
+    if(f.junk) continue;
+    assert.ok(pool.includes(f));
+    types.add(f.id);
+  }
+}
+assert.equal(types.size,16);
+click('baitBtn');
+const corn=trip.elements.get('baitList').children.find(b=>b.value==='corn');
+corn.listeners.click();
+assert.match(trip.elements.get('targets').textContent,/Карп/);
+click('closePanel');
+assert.equal(trip.api.logbook.bait.id,'worm');
+click('baitBtn'); corn.listeners.click(); click('attach');
+assert.equal(trip.api.logbook.bait.id,'corn');
+assert.equal(trip.api.pickFish().id==='pike',false);
+trip.api.startCharge();
+trip.elements.get('actionBtn').listeners.touchcancel();
+assert.equal(trip.api.phase(),'ready');
+trip.api.catchOne();
+click('showCatches');
+assert.equal(trip.elements.get('entries').children.length,1);
+click('species');
+assert.equal(trip.elements.get('entries').children.length,16);
+trip.api.catchOne(true);
+assert.equal(JSON.parse(saved.fishingLog1).length,1);
+const next=play();
+assert.equal(next.api.logbook.bait.id,'corn');
+next.elements.get('journalBtn').listeners.click();
+assert.match(next.elements.get('entries').children[0].children[0].children[1].children[1].textContent,/Кукуруза/);
+assert.equal(next.elements.get('vRecord').textContent,62);
+console.log('Проверены наживки, журнал, отмена и повторное открытие игры.');
 const race = loadGame('games/car-runner.html', `{
   startEngine, stopEngine,
   mute(value) { muted=value; },
