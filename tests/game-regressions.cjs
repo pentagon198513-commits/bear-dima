@@ -13,7 +13,7 @@ function scripts(file) {
 function loadGame(file, expose, saved = {}) {
   const elements = new Map(), timers = new Map(), oscillators = [];
   let timerId = 0, now = 10000;
-  const documentEvents = {};
+  const documentEvents = {}, vibrations=[];
   function element(id) {
     if (elements.has(id)) return elements.get(id);
     const classes = new Set();
@@ -40,7 +40,7 @@ function loadGame(file, expose, saved = {}) {
   }
   const context = {
     console, Math: Object.create(Math), Date, innerWidth: 390, innerHeight: 844, devicePixelRatio: 1,
-    performance: {now: () => now}, navigator: {vibrate() {}},
+    performance: {now: () => now}, navigator: {vibrate(signal) {vibrations.push(signal);}},
     document: {hidden: false, addEventListener: (event, fn) => { documentEvents[event] = fn; },
       getElementById: element, createElement: () => element(Symbol()), querySelectorAll: () => []},
     localStorage: {getItem: key => saved[key] ?? null, setItem: (key, value) => { saved[key] = String(value); }, removeItem: key => { delete saved[key]; }},
@@ -70,7 +70,7 @@ function loadGame(file, expose, saved = {}) {
   const end = code.lastIndexOf('})();');
   const insertion = end > 0 ? end : code.length;
   vm.runInContext(code.slice(0, insertion) + '\nwindow.testGame = ' + expose + ';\n' + code.slice(insertion), context);
-  return {api: context.testGame, elements, timers, oscillators,
+  return {api: context.testGame, vibrations, elements, timers, oscillators,
     time:()=>now,
     step(ms=1000/60) { now+=ms; context.testGame.update(ms/1000); },
     frame(ms=1000/60) { now+=ms; context.testGame.loop(now); },
@@ -88,9 +88,9 @@ const fishing = loadGame('games/fishing.html', `{
   bite() { currentFish=mkFish(FISH[0]); phase='bite'; biteEndTime=1; },
   catchFish(junk=false) { currentFish=mkFish(FISH.find(f=>!!f.junk===junk)); score=20; doCatch(); },
   prepare(index,edge=1) { currentFish=mkFish(FISH[index]); currentFish.hp=FISH[index].fightHP*1.3; floatTargetX=edge<0?22:W-22; floatTargetY=H*.6; startNibble(); },
-  stats() { return {phase,id:currentFish.id,tension:tensionPct,hp:fishHP,inRun:performance.now()<fishRunUntil,x:floatX,y:floatY,elapsed:performance.now()-fightStartTime}; },
-  breakAtFinish() { fishHP=0; tensionPct=100; },
-  fixedFight() { currentFish=mkFish(FISH[0]); currentFish.profile={...currentFish.profile,rest:[3000,3000],run:[2000,2000],pull:20,recovery:10}; hookIt(); },
+  stats() { return {phase,id:currentFish.id,tension:tensionPct,remaining:fight?.left,holding,rest:runHint,inRun:performance.now()<fishRunUntil,x:floatX,y:floatY,elapsed:performance.now()-fightStartTime}; },
+  breakAtFinish() { fight.left=0; tensionPct=100; },
+  fixedFight() { currentFish=mkFish(FISH[0]); currentFish.weight=.65; currentFish.size=.5; currentFish.profile={...currentFish.profile,rest:[3000,3000],run:[2000,2000],pull:20,recovery:10}; hookIt(); },
   paint(index) { drawFishByName(ctx,FISH[index].name,200,200,110,.1,1); },
   phase() { return phase; }, score() { return score; },
   deadlines() { return [biteEndTime, fightEndTime, nextFishRunTime, pullStart,nibbleStartTime,biteStartTime,fightStartTime]; }
@@ -141,11 +141,11 @@ for(const fps of [30,60,120]){
     fishing.api.paint(index);
     fishing.api.hookIt();
     if(fish.junk){ assert.equal(fishing.api.phase(),'catch'); continue; }
-    const before=fishing.api.stats().hp;
-    fishing.api.reelTap(); const firstTap=fishing.api.stats().hp;
+    const before=fishing.api.stats().remaining;
+    fishing.api.reelTap(); const firstTap=fishing.api.stats().remaining;
     fishing.api.reelTap();
     assert.ok(firstTap<before);
-    assert.equal(fishing.api.stats().hp,firstTap,'Двойное событие касания не должно ускорять ловлю');
+    assert.equal(fishing.api.stats().remaining,firstTap,'Двойное событие касания не должно ускорять ловлю');
     for(let step=0;step<fps*55 && fishing.api.phase()==='fight';step++){
       const state=fishing.api.stats();
       if(!state.inRun && state.tension<30) fishing.api.reelTap();
@@ -171,12 +171,42 @@ fishing.frame(16); fishing.api.prepare(0); fishing.api.hookIt();
 const tensionBefore=fishing.api.stats().tension;
 fishing.frame(1000);
 assert.ok(tensionBefore-fishing.api.stats().tension>=16,'При редкой отрисовке леска должна ослабевать с той же скоростью');
+let reference;
 for(const frameMs of [1000,100,1000/60]){
   fishing.api.fixedFight();
   for(let step=0;step<Math.round(18000/frameMs);step++) fishing.step(frameMs);
-  assert.ok(Math.abs(fishing.api.stats().tension-30)<.01,'Рывки и отдых должны одинаково считаться при любом числе кадров');
+  reference??=fishing.api.stats();
+  assert.ok(Math.abs(fishing.api.stats().remaining-reference.remaining)<.01);
+  assert.ok(Math.abs(fishing.api.stats().tension-reference.tension)<.01,'Рывки и отдых должны одинаково считаться при любом числе кадров');
 }
 
+// Проверяем обычное удержание с задержкой реакции в четверть секунды.
+for(let i=0;i<16;i++){
+  const down=()=>fishing.elements.get('actionBtn').listeners.touchstart({preventDefault(){}});
+  const up=()=>fishing.elements.get('actionBtn').listeners.touchend({preventDefault(){}});
+  fishing.api.prepare(i); fishing.api.hookIt();
+  fishing.vibrations.length=0;
+  let pulledBack=false;
+  for(let n=0;n<240 && fishing.api.phase()==='fight';n++){
+    const a=fishing.api.stats();
+    if(a.rest && a.holding) up();
+    else if(!a.rest && !a.holding) down();
+    for(let frame=0;frame<15 && fishing.api.phase()==='fight';frame++) fishing.step();
+    if(fishing.api.stats().remaining>a.remaining) pulledBack=true;
+  }
+  assert.ok(pulledBack && fishing.vibrations.some(v=>Array.isArray(v)),species.fish[i].name);
+  assert.equal(fishing.api.phase(),'pulling',JSON.stringify(fishing.api.stats()));
+  assert.equal(fishing.elements.get('shore').hidden,true);
+}
+fishing.api.toReady();
+fishing.elements.get('vibrate').listeners.click();
+fishing.vibrations.length=0;
+fishing.api.fixedFight(); fishing.step(2500);
+assert.ok(fishing.vibrations.every(v=>v===0));
+fishing.elements.get('actionBtn').listeners.touchstart({preventDefault(){}});
+fishing.visibility(true,fishing.time());
+assert.equal(fishing.api.stats().holding,false);
+fishing.visibility(false,fishing.time()+5000);
 const saved={fishingM2:'1',fishingR2:'62',fishingLog1:'bad'};
 const play=()=>loadGame('games/fishing.html','{logbook,pickFish,startCharge,phase:()=>phase,catchOne(junk=false){currentFish=mkFish(junk?FISH.find(f=>f.junk):FISH[9]);doCatch();}}',saved);
 const trip=play();

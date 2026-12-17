@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0a3a5c" />
   <title>🎣 Рыбалка — Симулятор</title>
   <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
-  <link rel="stylesheet" href="fishing.css?v=1217">
+  <link rel="stylesheet" href="fishing.css?v=1217b">
 </head>
 <body>
 <main id="game">
@@ -21,6 +21,7 @@
     <button class="round" id="muteBtn" aria-label="Звук">🔊</button>
   </header>
   <div class="banner" id="banner" role="status"></div>
+  <button id="vibrate" hidden aria-pressed="true">Вибрация</button>
   <div id="gear" hidden>
     <button id="journalBtn"><span class="book" aria-hidden="true">📖</span>Мой улов <small id="collection"></small></button>
     <button id="baitBtn"><span id="onHook"></span><span>Наживка<b id="baitName"></b></span><span aria-hidden="true">›</span></button>
@@ -28,6 +29,10 @@
   <div class="meter" id="powerMeter">
     <div class="meter-fill" id="powerFill"></div>
     <div class="meter-label">Сила заброса</div>
+  </div>
+  <div id="shore" hidden>
+    <div><span>До берега</span><strong id="meters"></strong></div>
+    <div class="track"><div id="progress"></div></div>
   </div>
   <div class="meter" id="tensionMeter">
     <div class="meter-fill" id="tensionFill"></div>
@@ -70,8 +75,9 @@
     </section>
   </dialog>
 </main>
-<script src="fishing-species.js?v=1217"></script>
+<script src="fishing-species.js?v=1217b"></script>
 <script src="fishing-bait.js?v=1217"></script>
+<script src="fishing-fight.js?v=1217b"></script>
 <script src="fishing-audio.js?v=1217"></script>
 <script src="fishing-journal.js?v=1217"></script>
 <script>
@@ -96,8 +102,12 @@ let waitTimer=0, nibbleEndTime=0, biteEndTime=0;
 let nibbleStartTime=0, biteStartTime=0, nibbleStage=-1, nibblePulse=-1;
 let previousFish='';
 let currentFish=null, visibleFish=[];
-let tensionPct=30, fishHP=100, fightEndTime=0;
-let nextFishRunTime=0, fishRunUntil=0, lastHapticAt=0;
+let tensionPct=30, fight=null, fightEndTime=0;
+let holding=false, nextTurn=Infinity, runHint=false, pulseAt=0, spool=0;
+const shore=document.getElementById('shore');
+const distanceLabel=document.getElementById('meters');
+const progress=document.getElementById('progress');
+let nextFishRunTime=0, fishRunUntil=0;
 let fightStartTime=0, fightUpdatedAt=0, lastReelTapAt=-Infinity;
 let lastTime=performance.now(), waterTime=0;
 let splashTime=-999, splashX=0, splashY=0;
@@ -124,7 +134,7 @@ function pickFish(){
 function mkFish(t){
   const w=+(t.minW+Math.random()*(t.maxW-t.minW)).toFixed(2);
   const sz=(w-t.minW)/(t.maxW-t.minW||1);
-  return { id:t.id, name:t.name, weight:w,
+  return { id:t.id, name:t.name, weight:w, size:sz,
     profile:FishingSpecies.profiles[t.id], tempo:.9+Math.random()*.2,
     direction:Math.random()<.5 ? -1 : 1,
     points:Math.round(t.points*(1+sz*0.5)),
@@ -167,16 +177,23 @@ function play(event){
   if(!muted && window.FishingAudio) FishingAudio.play(audio(),event);
 }
 
+const vibration=document.getElementById('vibrate');
+let buzz=logbook.read('fishingVibration')!=='off';
+function vibrationLabel(){
+  vibration.textContent=buzz?'Вибрация включена':'Вибрация выключена';
+  vibration.setAttribute('aria-pressed',String(buzz));
+}
 function haptic(pattern){
-  if(!navigator.vibrate) return;
-  try{ navigator.vibrate(pattern); }catch(e){ /* ignore */ }
+  if(typeof navigator.vibrate!=='function' || (pattern && (!buzz || document.hidden))) return;
+  try { navigator.vibrate(pattern); } catch {}
 }
-function hapticLimited(pattern, gap=120){
-  const now = performance.now();
-  if(now-lastHapticAt < gap) return;
-  lastHapticAt = now;
-  haptic(pattern);
-}
+vibrationLabel();
+vibration.addEventListener('click',()=>{
+  buzz=!buzz;
+  logbook.write('fishingVibration',buzz?'on':'off');
+  vibrationLabel();
+  haptic(buzz?[40,60,55]:0);
+});
 
 // ============== UI ELEMENTS ==============
 const banner = document.getElementById('banner');
@@ -204,11 +221,12 @@ function hideBanner(){ banner.classList.remove('show'); }
 
 function setAction(mode){
   document.getElementById('gear').hidden=mode!=='cast';
+  vibration.hidden=mode!=='cast' || typeof navigator.vibrate!=='function';
   actionBtn.style.display='';
   actionBtn.className = 'action '+mode;
   const [icon,label]={
     cast:['🎣','Заброс'],charge:['↑','Отпусти'],hook:['⚡','Подсеки'],
-    reel:['↻','Тяни'],idle:['…','Жди'],rest:['Ⅱ','Жди']
+    reel:['↻','Тяни'],idle:['…','Жди'],rest:['Ⅱ','Отпусти']
   }[mode];
   actionIco.textContent=icon;
   actionText.textContent=label;
@@ -267,7 +285,7 @@ function doCast(){
   const tip = getRodTip();
   castStartX=tip.x; castStartY=tip.y;
   floatTargetX = W*0.18 + (W*0.62)*power01;
-  floatTargetY = H*(0.45 + 0.1*power01);
+  floatTargetY = H*(0.54 - 0.09*power01);
   castFlightStart = performance.now();
   castFlightDur = 600 + 200*power01;
   floatX=castStartX; floatY=castStartY;
@@ -309,7 +327,8 @@ function startBite(){
   setBanner('Подсекай!', 'alert');
   setAction('hook'); showCancel(false);
   play('bite');
-  haptic([25,35,35]);
+  const strike=currentFish.profile.strike;
+  haptic([28,45,Math.round(30+Math.abs(strike.depth))]);
 }
 function missedBite(){
   if(phase!=='bite') return;
@@ -322,64 +341,124 @@ function missedBite(){
 function hookIt(){
   if(currentFish.junk){ doCatch(); return; }
   phase='fight';
-  fishHP = currentFish.hp * 1.75;
-  tensionPct = 24;
-  fightStartTime = performance.now();
-  fightUpdatedAt = fightStartTime;
-  fightEndTime = fightStartTime + 43000 + currentFish.diff*8000;
-  nextFishRunTime = fightStartTime + between(currentFish.profile.rest);
-  lastReelTapAt = -Infinity;
-  fishRunUntil = 0;
+  fight=FishingFight.create(currentFish,Math.max(.15,castPower/100));
+  visibleFish=[];
+  tensionPct=24;
+  fightStartTime=fightUpdatedAt=performance.now();
+  spool=0;
+  fightEndTime=fightStartTime+60000+currentFish.diff*15000;
+  nextFishRunTime=fightStartTime+between(currentFish.profile.rest)*.68;
+  lastReelTapAt=-Infinity;
+  fishRunUntil=0;
+  floatX=Math.max(22,Math.min(W-22,floatX));
+  holding=runHint=false;
+  nextTurn=Infinity;
   setAction('reel'); showCancel(false);
   tensionMeter.classList.add('show');
-  fightTip.classList.add('show');
+  shore.hidden=false;
   hideBanner();
-  fightTip.textContent='Тяни короткими нажатиями';
+  fightDisplay(fightStartTime);
   play('hook');
   haptic([18,45,28]);
 }
-function reelTap(){
-  if(phase!=='fight' || fishHP<=0 || actionBtn.className==='action rest') return;
-  const now = performance.now();
-  if(now-lastReelTapAt<200) return;
-  if(advanceFight(now)) return;
-  lastReelTapAt=now;
-  const inRun = now < fishRunUntil;
-  fishHP = Math.max(0, fishHP - (inRun ? (2.2 + Math.random()*2.4) : (3.6 + Math.random()*3.2)));
-  tensionPct += inRun ? (5.5 + Math.random()*4.5) : (3.2 + Math.random()*3.2);
-  if(tensionPct>100) tensionPct=100;
-  play('reel');
-  hapticLimited(inRun ? [18,30,28] : 14, inRun ? 90 : 130);
+function finishFight(){
+  holding=false;
+  nextTurn=Infinity;
+  shore.hidden=true;
+  haptic(0);
+  tensionMeter.classList.remove('show');
+  fightTip.classList.remove('show');
+  hideAction(); showCancel(false);
 }
-function between(range){ return range[0]+Math.random()*(range[1]-range[0]); }
+function wind(now){
+  if(now-lastReelTapAt<195 || fight.left<=0) return;
+  lastReelTapAt=now;
+  // Небольшой запас времени, чтобы ребёнок успел отпустить кнопку.
+  if(now<fishRunUntil){
+    if(now-fight.runStart>470) tensionPct+=6*fight.load;
+    return;
+  }
+  if(tensionPct>=56 || (runHint && tensionPct>31)){
+    tensionPct+=6;
+    return;
+  }
+  fight.left=Math.max(0,fight.left-fight.turn);
+  fight.spool+=1.38;
+  tensionPct+=3.15*fight.load;
+  play('reel');
+}
+function reelTap(){
+  if(phase!=='fight') return;
+  const now=performance.now();
+  if(advanceFight(now) || now>=fightEndTime) return;
+  wind(now);
+  fightDisplay(now);
+}
+function between(range){return range[0]+Math.random()*(range[1]-range[0]);}
 function advanceFight(now){
   const profile=currentFish.profile;
-  const strength=.55+.45*Math.max(0,fishHP/(currentFish.hp*1.75));
   let cursor=fightUpdatedAt, startedRun=false;
-  // Делим задержанный кадр по границам рывков, не начисляя рывок за время отдыха.
-  while(cursor<now && tensionPct<100){
+  // Разделяем шаг по моментам рывка, отдыха и оборота катушки.
+  while(cursor<now && tensionPct<100 && fight.left>0){
     if(cursor>=nextFishRunTime){
       fishRunUntil=cursor+between(profile.run);
       nextFishRunTime=fishRunUntil+between(profile.rest);
+      FishingFight.beginRun(fight,cursor,fishRunUntil);
       startedRun=true;
     }
-    const inRun=cursor<fishRunUntil;
-    const end=Math.min(now,inRun?fishRunUntil:nextFishRunTime);
-    tensionPct=Math.max(0,tensionPct+(end-cursor)/1000*(inRun?profile.pull*strength:-profile.recovery));
+    if(holding && cursor>=nextTurn){
+      wind(cursor);
+      nextTurn=cursor+240;
+      if(fight.left<=0 || tensionPct>=100) break;
+    }
+    const running=cursor<fishRunUntil;
+    const end=Math.min(now,running?fishRunUntil:nextFishRunTime,holding?nextTurn:Infinity);
+    if(running) tensionPct+=FishingFight.run(fight,profile,cursor,end);
+    else tensionPct=Math.max(0,tensionPct-(end-cursor)/1000*profile.recovery);
     cursor=end;
   }
   fightUpdatedAt=now;
   if(startedRun && now<fishRunUntil){
     splashTime=now; splashX=floatX; splashY=floatY+5;
-    play('run'); haptic([35,35,45,35,55]);
+    play('run'); pulseAt=now;
   }
   return tensionPct>=100;
 }
+function fightDisplay(now){
+  const running=now<fishRunUntil;
+  const danger=tensionPct>=56;
+  const rest=running || danger || (runHint && tensionPct>31);
+  if(rest!==runHint){
+    runHint=rest;
+    setAction(rest?'rest':'reel');
+  }
+  const tip=running?fight.label+'!':rest?'Леска натянута!':fight.left<1.6?'Ещё чуть-чуть!':holding?'Тяни к берегу':'Зажми «Тяни»';
+  if(fightTip.textContent!==tip) fightTip.textContent=tip;
+  fightTip.className=rest?'fight-tip show run':'fight-tip show';
+  const pct=Math.min(100,Math.round(tensionPct));
+  tensionFill.style.width=pct+'%';
+  tensionFill.style.backgroundColor=pct>=78?'#bd311a':pct>=56?'#a55a04':'#007764';
+  tensionLabel.textContent='Натяжение · '+pct+'%';
+  const meters=(Math.ceil(fight.left*10)/10).toFixed(1).replace('.',',')+' м';
+  if(distanceLabel.textContent!==meters) distanceLabel.textContent=meters;
+  progress.style.width=Math.max(0,100*(1-fight.left/fight.length))+'%';
+  if(running && now>=pulseAt){
+    const duration=Math.max(1,Math.floor(fishRunUntil-now));
+    const signal=[];
+    let remaining=duration;
+    for(const ms of fight.pulse){
+      const size=Math.min(remaining,Math.round(ms*(signal.length%2?1:Math.min(1.2,fight.drag+.2))));
+      if(size<=0) break;
+      signal.push(size); remaining-=size;
+    }
+    haptic(signal);
+    pulseAt=now+duration-remaining+Math.max(85,240-currentFish.profile.rhythm*18);
+    play('strain');
+  }
+}
 function startPulling(){
   phase='pulling';
-  tensionMeter.classList.remove('show');
-  fightTip.classList.remove('show','run');
-  hideAction(); showCancel(false);
+  finishFight();
   setBanner('🎣 Вытаскиваем!', 'success');
   // Start at current float pos, end at rod tip
   const tip = getRodTip();
@@ -439,6 +518,7 @@ function drawRevealFish(f){
 }
 function reelIn(){
   phase='ready';
+  finishFight();
   reveal.classList.remove('show');
   setAction('cast'); showCancel(false);
   powerMeter.classList.remove('show'); tensionMeter.classList.remove('show'); fightTip.classList.remove('show','run');
@@ -458,19 +538,30 @@ function aDown(e){
   if(e){ e.preventDefault(); }
   if(phase==='ready') startCharge();
   else if(phase==='bite') hookIt();
-  else if(phase==='fight') reelTap();
+  else if(phase==='fight' && !holding){
+    reelTap();
+    holding=true;
+    nextTurn=performance.now()+240;
+  }
 }
 function aUp(e){
   if(e){ e.preventDefault(); }
   if(phase==='charging') releaseCharge();
+  stopWinding();
 }
 actionBtn.addEventListener('mousedown', aDown);
 actionBtn.addEventListener('mouseup', aUp);
 actionBtn.addEventListener('touchstart', aDown, {passive:false});
 actionBtn.addEventListener('touchend', aUp, {passive:false});
-actionBtn.addEventListener('touchcancel', ()=>{ if(charging){ charging=false; toReady(); } });
+function stopWinding(){
+  if(holding && phase==='fight') advanceFight(performance.now());
+  holding=false; nextTurn=Infinity;
+}
+window.addEventListener('mouseup',stopWinding);
+window.addEventListener('blur',stopWinding);
+actionBtn.addEventListener('touchcancel', ()=>{ stopWinding(); if(charging){ charging=false; toReady(); } });
 actionBtn.addEventListener('click', e=>{ if(e.detail===0){ aDown(e); aUp(e); } });
-actionBtn.addEventListener('mouseleave', e=>{ if(charging) releaseCharge(); });
+actionBtn.addEventListener('mouseleave', e=>{ if(charging) releaseCharge(); stopWinding(); });
 
 cancelBtn.addEventListener('click', e=>{ e.preventDefault(); reelIn(); });
 document.getElementById('revealNext').addEventListener('click', e=>{ e.preventDefault(); reelIn(); });
@@ -493,8 +584,7 @@ function getRodTip(){
     const a = -Math.PI*0.8 + sw*0.6;
     tipX=h.x+Math.cos(a)*baseLen*0.9; tipY=h.y+Math.sin(a)*baseLen*0.9;
   } else if(phase==='fight'){
-    const bend = 0.5 + Math.sin(performance.now()/250)*0.15 + tensionPct/300;
-    const a = -Math.PI*0.55 + bend*0.4;
+    const a=-Math.PI*.56-Math.min(1,tensionPct/100)*.53+Math.sin(waterTime*5)*.025;
     tipX=h.x+Math.cos(a)*baseLen*0.78; tipY=h.y+Math.sin(a)*baseLen*0.78;
   } else {
     const a = -Math.PI*0.62;
@@ -563,12 +653,16 @@ function update(dt){
     floatX=Math.max(22,Math.min(W-22,floatTargetX+pose.side));
     floatY=floatTargetY;
     if(phase==='nibble'){
-      if(nibbleStage===-1){
+      if(nibbleStage!==pose.stage){
         nibbleStage=pose.stage;
-        setBanner('Клюёт… Подожди', 'info');
+        setBanner(pose.text, 'info');
+        if(pose.pulse<0){
+          const stage=currentFish.profile.stages[pose.stage];
+          if(stage.depth) haptic(18+Math.round(Math.abs(stage.depth)));
+        }
       }
       if(pose.pulse>=0 && pose.pulse!==nibblePulse){
-        nibblePulse=pose.pulse; play('nibble'); haptic(12);
+        nibblePulse=pose.pulse; play('nibble'); haptic(Math.round(12+currentFish.profile.pull*.45));
       }
     } else if(now>=biteEndTime){ missedBite(); floatSubmerge=0; }
   } else {
@@ -578,38 +672,28 @@ function update(dt){
   if(phase==='fight'){
     const now = performance.now();
     const profile = currentFish.profile;
-    const alreadyBroken=advanceFight(now);
-    const inRun = now < fishRunUntil;
-    const rest=inRun || tensionPct>=40 || fishHP<=0;
-    if(rest!==(actionBtn.className==='action rest')) setAction(rest?'rest':'reel');
-    const tip=fishHP<=0?'Рыба устала, подожди':inRun?'Рывок! Отпусти леску':rest?'Леска натянута, подожди':'Тяни короткими нажатиями';
-    if(fightTip.textContent!==tip) fightTip.textContent=tip;
-    if(inRun){
-      hapticLimited([12+Math.round(profile.pull*.6),30,18], Math.max(160,650-profile.rhythm*50));
-      if(Math.random() < dt*1.8) play('strain');
-    }
-    tensionFill.style.width = Math.min(100,tensionPct)+'%';
-    tensionLabel.textContent = 'Натяжение · '+Math.min(100,Math.round(tensionPct))+'%';
-    if(alreadyBroken || tensionPct>=100){
-      setBanner('Леска порвалась!','alert',1800);
-      play('break'); tensionMeter.classList.remove('show');
-      fightTip.classList.remove('show','run'); hideAction();
-      haptic([90,45,120]);
-      setTimeout(reelIn, 1500); phase='miss';
+    const broken=advanceFight(now);
+    if(broken || now>fightEndTime){
+      finishFight();
+      setBanner(broken?'Леска порвалась!':'Рыба сорвалась!','alert',1800);
+      play('break'); haptic([70,45,85]);
+      setTimeout(reelIn,1500); phase='miss';
       return;
     }
-    if(performance.now()>fightEndTime){
-      setBanner('🐟 Рыба сорвалась!','alert',1800);
-      play('break'); tensionMeter.classList.remove('show');
-      fightTip.classList.remove('show','run'); hideAction();
-      haptic([45,50,45]);
-      setTimeout(reelIn, 1500); phase='miss';
-      return;
-    }
+    if(fight.left<=0){ startPulling(); return; }
+    fightDisplay(now);
     const wave=(now-fightStartTime)/1000*profile.rhythm;
-    floatX = Math.max(22,Math.min(W-22,floatTargetX+Math.sin(wave)*(inRun?profile.sway:6)));
-    floatY = floatTargetY+Math.cos(wave*.8)*(inRun?8:2);
-    if(fishHP<=0 && now-fightStartTime>=profile.minFight*1000) startPulling();
+    const move=FishingFight.motion(fight,currentFish,now);
+    const near=1-fight.left/fight.length;
+    const targetX=floatTargetX+(W*.45-floatTargetX)*near+move.x+Math.sin(wave)*6;
+    const startY=Math.min(floatTargetY,H*.49);
+    const targetY=startY+(H*.64-startY)*near+Math.cos(wave*.8)*2;
+    const smooth=1-Math.exp(-dt*12);
+    floatX=Math.max(22,Math.min(W-22,floatX+(targetX-floatX)*smooth));
+    floatY=H<=500 && W>H ? H*(.52+.055*near) : Math.min(H-255,targetY);
+    floatSubmerge=move.depth*29+move.effort*4;
+    floatTilt=move.x*.012;
+    spool+=(fight.spool-spool)*smooth;
   }
   visibleFish.forEach(f=>{
     f.x += f.vx*dt*60;
@@ -638,6 +722,33 @@ function drawShimmer(){
     ctx.stroke();
   }
   ctx.restore();
+}
+function drawFightingFish(){
+  const move=FishingFight.motion(fight,currentFish,performance.now());
+  const near=1-fight.left/fight.length;
+  const size=Math.min(W*.135,H*.09,65)*(.58+near*.52+currentFish.size*.23);
+  const x=Math.min(W-size*1.25,Math.max(size*1.25,floatX));
+  const y=floatY+size*.67+move.depth*16;
+  const turn=Math.sin(waterTime*currentFish.profile.rhythm);
+  ctx.save();
+  ctx.translate(x,y);
+  if(currentFish.direction*(fight.number%2?1:-1)<0) ctx.scale(-1,1);
+  ctx.globalAlpha=Math.max(.22,.62+.31*near-.42*move.depth);
+  drawFishByName(ctx,currentFish.name,0,0,size,turn*(.08+.24*move.effort)+move.depth*.4,fishWag);
+  ctx.restore();
+  if(move.effort>.05){
+    ctx.save();
+    ctx.strokeStyle='rgba(233,255,255,.8)';
+    ctx.lineWidth=1.6;
+    for(let i=0;i<9;i++){
+      const t=(waterTime*1.8+i/9)%1;
+      ctx.globalAlpha=(1-t)*move.effort;
+      ctx.beginPath();
+      ctx.arc(x+Math.sin(7*i)*size*.9-move.x*t,y-t*38,1+t*3,0,Math.PI*2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
 }
 function drawFishUnder(){
   if(!visibleFish.length) return;
@@ -844,8 +955,7 @@ function drawReel(rx,ry,rodAng){
   ctx.beginPath(); ctx.ellipse(0,0,7,10,0,0,Math.PI*2); ctx.fill();
   ctx.fillStyle='#222';
   ctx.beginPath(); ctx.arc(0,0,2,0,Math.PI*2); ctx.fill();
-  let cAng = performance.now()/200;
-  if(phase==='fight') cAng = performance.now()/80;
+  let cAng = spool;
   if(phase==='casting') cAng += performance.now()/40;
   ctx.strokeStyle='#aaa'; ctx.lineWidth=4; ctx.lineCap='round';
   const hx=Math.cos(cAng)*18, hy=Math.sin(cAng)*18;
@@ -1312,7 +1422,14 @@ function drawFishByName(c, name, x, y, sz, angle, wag){
     const xStart=[0,314,626,940][index%4];
     const cropW=[312,310,313,314][index%4];
     const h=248*w/cropW;
-    c.drawImage(atlas,xStart,yCenter-124,cropW,248,-w/2,-h/2,w,h);
+    if(phase==='fight' && sz<100){
+      // Движение хвоста затухает к голове, закреплённой на леске.
+      for(let i=0;i<24;i++){
+        const t=i/24;
+        const offset=Math.sin(wag*1.6+t*5)*w*.065*(1-t)**3;
+        c.drawImage(atlas,xStart+t*cropW,yCenter-124,cropW/24,248,(t-.5)*w,offset-h/2,w/24+.55,h);
+      }
+    } else c.drawImage(atlas,xStart,yCenter-124,cropW,248,-w/2,-h/2,w,h);
   }
   else if(name==='Карась') drawCarp(c,sz,wag);
   else if(name==='Окунь') drawPerch(c,sz,wag);
@@ -1363,7 +1480,8 @@ function drawFishOnHook(){
 function render(){
   ctx.clearRect(0,0,W,H);
   drawShimmer();
-  drawFishUnder();
+  if(phase==='fight') drawFightingFish();
+  else drawFishUnder();
   if(performance.now()-splashTime<600) drawSplash();
 
   if(phase!=='pulling') drawFloat();
@@ -1384,6 +1502,7 @@ function loop(now){
 document.addEventListener('visibilitychange', ()=>{
   const now = performance.now();
   if(document.hidden){
+    stopWinding();
     hiddenAt = now;
     if(_ac) _ac.suspend().catch(()=>{});
     haptic(0);
@@ -1394,8 +1513,9 @@ document.addEventListener('visibilitychange', ()=>{
     waitTimer += elapsed; nibbleEndTime += elapsed; biteEndTime += elapsed;
     nibbleStartTime += elapsed; biteStartTime += elapsed;
     fightEndTime += elapsed; nextFishRunTime += elapsed; fishRunUntil += elapsed;
+    if(fight){ fight.runStart+=elapsed; fight.runEnd+=elapsed; pulseAt+=elapsed; }
     fightStartTime += elapsed; fightUpdatedAt += elapsed; lastReelTapAt += elapsed;
-    pullStart += elapsed; splashTime += elapsed; lastHapticAt += elapsed;
+    pullStart += elapsed; splashTime += elapsed;
     lastTime = now; hiddenAt = null;
     if(charging){ charging=false; toReady(); }
   }
