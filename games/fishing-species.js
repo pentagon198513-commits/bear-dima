@@ -155,7 +155,9 @@
     let stage, previous = {depth:0,side:0,tilt:0}, progress, index = 0;
     if(phase==='bite'){
       stage = profile.strike; previous = profile.stages[profile.stages.length-1];
-      progress = Math.min(1,Math.max(0,elapsed/600));
+      // Короткое время на подсечку соответствует более резкому движению.
+      const duration=180+(stage.window-2300)*.46;
+      progress = Math.min(1,Math.max(0,elapsed/duration));
     } else {
       let remaining = Math.max(0,elapsed/tempo);
       while(index<profile.stages.length-1 && remaining>=profile.stages[index].ms){

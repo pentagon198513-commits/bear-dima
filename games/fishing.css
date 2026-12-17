@@ -159,3 +159,28 @@ dialog{width:min(94%,510px);max-width:100%;max-height:92vh;max-height:92dvh;over
   .choices button{padding:5px;font-size:16px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+#vibrate{position:absolute;left:14px;bottom:calc(var(--edge) + 86px);background:#053842ed;color:white;border:1px solid #fff9;font-size:15px}
+#vibrate::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:#c7ccd1;margin-right:8px}
+#vibrate[aria-pressed=true]::before{background:#80ee9d}
+#shore{position:absolute;top:calc(max(12px,env(safe-area-inset-top)) + 68px);left:50%;transform:translateX(-50%);width:min(86%,340px);color:white;background:#042d36f2;border:1px solid #fff9;padding:10px 16px 14px;border-radius:18px;pointer-events:none}
+#shore>div:first-child{display:flex;align-items:center;justify-content:space-between;font-size:18px;font-weight:600}
+#meters{font-size:23px;font-variant-numeric:tabular-nums;color:#ffdf72}
+.track{height:9px;background:#ffffff42;border-radius:8px;margin-top:8px}
+#progress{height:100%;background:#ffdf72;border-radius:8px;position:relative}
+#progress::after{content:"";position:absolute;right:-6px;top:-3px;width:15px;height:15px;border-radius:50%;background:white}
+#tensionFill{background:none}
+.fight-tip.run,.action.rest{background:#ab3818;color:white}
+.action.rest{font-size:17px}
+@media(max-height:650px) and (orientation:portrait){
+  #shore{padding:5px 12px 10px}
+  #meters{font-size:19px}
+  .fight-tip{padding:6px 12px;font-size:16px}
+}
+.action:active{scale:1}
+@media(max-width:680px){#vibrate{bottom:calc(var(--edge) + 136px);font-size:14px}}
+@media(max-height:500px) and (orientation:landscape){
+  #vibrate{bottom:calc(var(--edge) + 76px)}
+  #shore{left:12px;top:74px;width:215px;transform:none;padding:6px 12px 10px}
+  #meters{font-size:18px}
+  #shore>div:first-child{font-size:16px}
+}
