@@ -7,7 +7,8 @@
   <title>🎣 Рыбалка — Симулятор</title>
   <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
   <link rel="stylesheet" href="fishing.css?v=1217b">
-  <link rel="stylesheet" href="kitchen/kitchen.css?v=1218">
+  <link rel="stylesheet" href="kitchen/kitchen.css?v=1218g">
+  <link rel="stylesheet" href="fishing-gold.css?v=1218g">
 </head>
 <body>
 <main id="game">
@@ -54,6 +55,7 @@
       <p id="revealBehavior"></p>
       <b id="caughtBait"></b>
       <button id="cookCatch" class="cook" hidden>Приготовить</button>
+      <button id="goldCatch" class="gold-button" hidden>В аквариум или на волю?</button>
       <div class="choices"><button id="showCatches">Мой улов</button><button class="primary" id="revealNext">Дальше</button></div>
     </div>
   </section>
@@ -68,10 +70,12 @@
         <div><b>Чаще клюют</b><div id="targets"></div></div>
       </div>
       <p id="also"></p>
+      <div id="goldTip"><img src="kitchen/chef.webp" alt="Мишка" loading="lazy"><div><b id="goldOdds"></b><p id="goldAdvice"></p></div></div>
       <button class="primary" id="attach">Насадить на крючок</button>
     </section>
     <section id="journalPanel">
       <div id="totals"></div>
+      <div class="tabs"><button id="aquariumBtn">Аквариум</button><button id="recipeBook">Книга блюд</button></div>
       <div class="tabs"><button id="history">Весь улов</button><button id="species">Все виды</button></div>
       <div id="entries"></div>
     </section>
@@ -98,15 +102,25 @@
       </div>
       <div id="kTools"></div>
       <div class="k-footer"><button id="kNext"></button></div>
+      <div id="kExtra" hidden></div>
+    </div>
+  </dialog>
+  <dialog id="aquarium" aria-labelledby="tankTitle">
+    <div class="tank">
+      <div class="tank-top"><h2 id="tankTitle"></h2><button class="round" id="tankClose" aria-label="Закрыть">×</button></div>
+      <div id="swimmers"></div>
+      <div id="tankMessage" role="status"></div>
+      <div id="tankActions"></div>
     </div>
   </dialog>
 </main>
 <script src="fishing-species.js?v=1217b"></script>
-<script src="fishing-bait.js?v=1217"></script>
+<script src="fishing-bait.js?v=1218g"></script>
 <script src="fishing-fight.js?v=1217b"></script>
-<script src="fishing-audio.js?v=1218"></script>
-<script src="fishing-journal.js?v=1218"></script>
-<script src="fishing-kitchen.js?v=1218"></script>
+<script src="fishing-audio.js?v=1218g"></script>
+<script src="fishing-journal.js?v=1218g"></script>
+<script src="fishing-gold.js?v=1218g"></script>
+<script src="fishing-kitchen.js?v=1218g"></script>
 <script>
 (function(){
 'use strict';
@@ -154,7 +168,7 @@ const atlas=new Image();
 atlas.src='fish.webp';
 const WATER_FISH = FISH.filter(f=>!f.junk);
 function pickFish(){
-  const fish = mkFish(FishingBait.choose(logbook.bait.id, previousFish));
+  const fish = mkFish(FishingBait.choose(logbook.bait.id, previousFish,Math.random,logbook.streak));
   previousFish = fish.name;
   return fish;
 }
@@ -239,9 +253,13 @@ const muteBtn = document.getElementById('muteBtn');
 const kitchen = document.getElementById('kitchen');
 const cookCatch = document.getElementById('cookCatch');
 const cook = FishingKitchen.create(logbook,play,haptic,()=>muted);
+const magic = FishingGold.create(logbook,play,haptic);
+const tank = document.getElementById('aquarium');
+const goldCatch = document.getElementById('goldCatch');
+goldCatch.addEventListener('click',()=>magic.visit(latestCatch));
 let latestCatch;
 // Сохраняем именно этот улов, даже если в журнале открыли другую рыбу.
-cookCatch.addEventListener('click',()=>{ if(latestCatch) cook(latestCatch); });
+cookCatch.addEventListener('click',()=>{ if(latestCatch && latestCatch.id!=='gold') cook(latestCatch); });
 
 let bannerTimer = null;
 function setBanner(text, type='info', dur=0){
@@ -332,7 +350,7 @@ function arrived(){
   setAction('idle'); showCancel(true);
   waitTimer = performance.now() + 2000 + Math.random()*4000;
   visibleFish=[];
-  const pool=FishingBait.targets(logbook.bait.id);
+  const pool=FishingBait.targets(logbook.bait.id).filter(f=>f.id!=='gold');
   const cnt = 2 + Math.floor(Math.random()*3);
   for(let i=0;i<cnt;i++){
     const fishType = i===0 && !currentFish.junk ? currentFish : pool[Math.floor(Math.random()*pool.length)];
@@ -349,19 +367,21 @@ function arrived(){
 }
 function startNibble(){
   phase='nibble';
+  if(currentFish.id==='gold') play('magic');
   nibbleStartTime = performance.now();
   nibbleEndTime = nibbleStartTime + currentFish.profile.nibbleMs*currentFish.tempo;
   nibbleStage=-1; nibblePulse=-1;
 }
 function startBite(){
   phase='bite';
+  logbook.countBite(currentFish.id);
   biteStartTime = performance.now();
   biteEndTime = biteStartTime + currentFish.profile.strike.window + 800;
-  setBanner('Подсекай!', 'alert');
+  setBanner(currentFish.id==='gold'?'Золотая! Подсекай!':'Подсекай!', 'alert');
   setAction('hook'); showCancel(false);
   play('bite');
   const strike=currentFish.profile.strike;
-  haptic([28,45,Math.round(30+Math.abs(strike.depth))]);
+  haptic(currentFish.id==='gold'?[40,55,40,55,95]:[28,45,Math.round(30+Math.abs(strike.depth))]);
 }
 function missedBite(){
   if(phase!=='bite') return;
@@ -522,12 +542,14 @@ function doCatch(){
   showReveal(currentFish);
 }
 function showReveal(f){
-  latestCatch=f.junk?null:{id:f.id,g:Math.round(f.weight*1000)};
-  cookCatch.hidden=!latestCatch;
+  cookCatch.hidden=f.junk || f.id==='gold';
+  goldCatch.hidden=f.id!=='gold';
+  goldCatch.textContent='В аквариум или на волю?';
   document.getElementById('revealName').textContent = f.name;
   document.getElementById('revealBehavior').textContent = f.profile.note;
   hideBanner();
   document.getElementById('achievement').textContent=logbook.add(f);
+  latestCatch=f.junk?null:logbook.latest;
   document.getElementById('caughtBait').textContent='Наживка · '+logbook.bait.name;
   document.getElementById('revealWeight').textContent=logbook.weight(Math.round(f.weight*1000));
   const n=Math.abs(f.points);
@@ -544,7 +566,7 @@ function drawRevealFish(f){
   const start=performance.now();
   function step(){
     if(phase!=='catch' || currentFish!==f) return;
-    if(kitchen.open){ requestAnimationFrame(step); return; }
+    if(kitchen.open || tank.open){ requestAnimationFrame(step); return; }
     const t=(performance.now()-start)/1000;
     c2.clearRect(0,0,640,320);
     drawFishByName(c2, f.name, 320,160, f.junk?145:235, Math.sin(t*1.6)*.025, t*3);
@@ -566,7 +588,7 @@ logbook.bind(() => {
   play('bait');
   haptic(18);
   setBanner('На крючке · '+logbook.bait.name,'success',2200);
-},cook);
+},cook,magic.visit);
 toReady();
 
 // ============== INPUT ==============
@@ -806,13 +828,14 @@ function drawFishUnder(){
 function drawFloat(){
   if(floatX<0) return;
   if(phase==='casting'){
-    ctx.fillStyle='#cc3030';
+    ctx.fillStyle=magic.colors[1];
     ctx.beginPath(); ctx.arc(floatX,floatY,6,0,Math.PI*2); ctx.fill();
     ctx.strokeStyle='#fff'; ctx.lineWidth=1.2; ctx.stroke();
     return;
   }
   ctx.save();
   ctx.translate(floatX,floatY);
+  if(currentFish?.id==='gold' && ['nibble','bite','fight'].includes(phase)) magic.sparkle(ctx,waterTime);
   const sub=floatSubmerge;
   ctx.fillStyle='rgba(0,0,0,.25)';
   ctx.beginPath(); ctx.ellipse(0,4,14,4,0,0,Math.PI*2); ctx.fill();
@@ -820,7 +843,7 @@ function drawFloat(){
   ctx.beginPath(); ctx.rect(-70,-100,140,105); ctx.clip();
   ctx.rotate(floatTilt);
   const grad = ctx.createRadialGradient(-3,-6+sub,1, 0,-3+sub,12);
-  grad.addColorStop(0,'#ff7070'); grad.addColorStop(0.6,'#cc1818'); grad.addColorStop(1,'#700606');
+  grad.addColorStop(0,magic.colors[0]); grad.addColorStop(0.6,magic.colors[1]); grad.addColorStop(1,magic.colors[2]);
   ctx.fillStyle=grad;
   ctx.beginPath(); ctx.ellipse(0,-3+sub,8,12,0,0,Math.PI*2); ctx.fill();
   ctx.fillStyle='#f5f5f5';
@@ -1532,7 +1555,7 @@ function loop(now){
   // Натяжение зависит от прошедшего времени, а не от частоты отрисовки.
   const dt = Math.max(0,Math.min(1,(now-lastTime)/1000));
   lastTime = now;
-  if(!document.hidden && !kitchen.open){ update(dt); render(); }
+  if(!document.hidden && !kitchen.open && !tank.open){ update(dt); render(); }
   requestAnimationFrame(loop);
 }
 document.addEventListener('visibilitychange', ()=>{

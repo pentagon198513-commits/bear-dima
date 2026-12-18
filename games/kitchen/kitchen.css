@@ -29,7 +29,7 @@
 #kSteps i{width:13px;height:13px;border:2px solid #bbdedd;border-radius:50%}
 #kSteps i.done{background:#ffdf60;border-color:#ffdf60}
 .k-guide{display:flex;align-items:center;justify-content:center;padding:0 4%;position:relative;z-index:1}
-.k-guide img{width:34%;object-fit:contain;max-height:100%;filter:drop-shadow(0 4px 5px #142c3255)}
+.k-guide img{width:100%;height:100%;display:block;object-fit:contain;filter:drop-shadow(0 4px 5px #142c3255)}
 #kTip{font-size:23px;background:#fffef6;margin-left:8px;position:relative;max-width:65%;padding:14px 16px;border-radius:22px;box-shadow:0 4px 10px #09343c42;text-align:center;text-wrap:balance}
 #kTip:before{content:'';position:absolute;left:-11px;top:50%;border:8px solid transparent;border-right:12px solid #fffef6;border-left:0}
 #kScene{position:relative;place-self:center;aspect-ratio:1;width:min(94%,44dvh,430px);touch-action:none}
@@ -41,13 +41,13 @@
 #kFish.roasted{background-image:url(roast.webp)}
 .pan~#kFish:not(.roasted){animation:k-brown 3s ease-in both}
 #kDish.eaten,#kFish.eaten{opacity:0;animation:k-taste .7s ease-in}
-#kDish.eaten{position:absolute;inset:0}
+#kDish{position:absolute;inset:0;pointer-events:none}
 #kAward{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:12px;font-size:26px;animation:k-award .5s .55s both}
 #kAward div{display:flex;align-items:end;gap:4%;justify-content:center;width:100%;filter:drop-shadow(0 3px 0 #b6590c) drop-shadow(0 5px 5px #6c280041)}
 #kAward i{width:16%;aspect-ratio:1;clip-path:polygon(50% 0,65% 32%,100% 38%,74% 64%,80% 100%,50% 83%,20% 100%,26% 64%,0 38%,35% 32%);background:linear-gradient(155deg,#ffed80,#ffbe12 55%,#f28206)}
 #kAward i:nth-child(2){width:21%;margin-bottom:5%}
 @keyframes k-award{from{opacity:0;scale:.4}70%{scale:1.13}to{opacity:1;scale:1}}
-#kitchen:has(.eaten) .k-guide img{animation:k-cheer .45s ease 2}
+#kitchen:has(.eaten) .k-portrait{animation:k-cheer .45s ease 2}
 @keyframes k-brown{to{filter:drop-shadow(0 6px 5px #39220e77) sepia(.55) saturate(1.7) brightness(.93)}}
 @keyframes k-taste{from{opacity:1}to{translate:-18% -45%;scale:.25}}
 @keyframes k-cheer{50%{transform:translateY(-8%) rotate(-7deg)}}
@@ -65,7 +65,7 @@
 .lemon{width:29%;left:19%;top:16%;rotate:-18deg}
 .dill{width:32%;left:45%;top:14%;rotate:43deg}
 .tomato{width:25%;left:51%;top:63%;rotate:18deg}
-#kDish i{position:absolute;width:2px;height:2px;border-radius:50%;box-shadow:0 1px 2px #40210088;animation:k-drop .52s ease-out both}
+#kDish i{position:absolute;width:3px;height:3px;border-radius:50%;box-shadow:0 1px 2px #40210088;animation:k-drop .52s ease-out both}
 #kDish .grain:nth-child(odd){opacity:.82;box-shadow:3px 1px 1px #fffa}
 #kDish .bubble{width:6px;height:6px;background:#ecbe4455;border:1px solid #ffd47888;animation:k-boil 1s infinite alternate}
 #kDish .oil{background:#ffcc3488;width:7px;height:7px}
@@ -91,11 +91,56 @@
   #kitchen{width:min(100%,980px)}
   .k-counter{min-height:315px;grid-template-columns:48% 52%;grid-template-rows:16% 26% 36% 22%;background-size:100% 160%;background-position:center 72%;padding:4px max(8px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px,env(safe-area-inset-left))}
   #kScene{grid-area:1/1/5/2;width:min(100%,90dvh)}
-  .k-guide img{width:26%}
   #kTip{font-size:18px;max-width:72%}
   #kSteps{padding:0 9px}
   #kTools .tool{font-size:14px;height:min(83%,110px)}
   #kTools .tool:last-child{font-size:13px}
   .k-footer{padding:0 0 6px}
   #kNext{font-size:18px}
+}
+
+/* Посуда и значки используют те же четыре ячейки атласа. */
+#kVessel:is(.pot,.bowl,.tray,.oven),.k-icon{inset:0;background:url(recipes.webp) no-repeat;background-size:200% 200%}
+#kVessel.bowl,.k-icon.Soup{background-position:100% 0}
+#kVessel.tray,.k-icon.Bake{background-position:0 100%}
+#kVessel.oven{background-position:100% 100%}
+.oven~#kFish{width:51%;left:24.5%;top:51%;transform:translateY(-50%) scaleY(.57);filter:sepia(.4) saturate(1.3) drop-shadow(0 10px 6px #37230bce)}
+.oven.hot~#kFish{animation:k-brown 3s ease-in both}
+#kVessel.hot{animation:k-glow .75s infinite alternate}
+@keyframes k-glow{to{filter:drop-shadow(0 0 15px #ffae00) saturate(1.7)}}
+.k-icon{display:block;aspect-ratio:1;height:72%;max-width:96%;pointer-events:none}
+.k-icon.Fry{background-image:url(utensils.webp);background-size:276.9% 100%;background-position:50.4% 0}
+#kVessel.pot~#kDish{inset:17% 8% 35%}
+.bowl~#kDish .lemon{left:16%;top:29%}
+.bowl~#kDish .dill{left:49%;top:22%}
+.bowl~#kDish .tomato{top:48%;left:44%}
+#kDish .k-art{filter:drop-shadow(0 2px 2px #321907aa) drop-shadow(0 0 2px white)}
+#kTools label,#kStir,#kBook,#recipeBook{background:#ffdd4e;box-shadow:inset 0 3px #fff9,0 4px 0 #bc641c;border-radius:20px;color:#243322}
+#kStir,#kBook{height:min(78%,66px);width:90%;font-size:20px}
+#kStir:disabled{background:#fff7d9}
+#recipeBook{width:100%;margin:8px 0}
+#kTools label{display:flex;align-items:center;gap:12px;padding:8px 14px;width:96%;white-space:nowrap}
+#kTemp{flex:1;min-width:0;height:44px;accent-color:#006552;touch-action:none}
+
+/* Цветная лента на колпаке остаётся на месте и во время прыжка. */
+.k-portrait{position:relative;width:min(34%,16dvh,154px);aspect-ratio:1;flex:none}
+#kHat{position:absolute;left:19%;top:21%;width:43%;height:12%;border-radius:50% 50% 20% 20%;transform:rotate(-18deg);display:grid;place-content:center;background:#00845f;color:white;font-size:12px;box-shadow:0 1px 2px #532a19}
+#kHat[data-level="2"]{background:#1262b2}
+#kHat[data-level="3"]{background:#ffd542;color:#713407}
+.k-counter:has(#kExtra:not([hidden])) :is(#kScene,#kTools){display:none}
+#kExtra{grid-area:3/1/5/2;overflow:auto;overscroll-behavior:contain;margin:6px 5% 12px;border-radius:20px;background:#fffef6;padding:8px 14px;box-shadow:0 4px 10px #09343c42}
+#kRecipes{font-size:16px;line-height:1.35}
+#kRecipes>div{display:grid;grid-template-columns:58px 1fr;align-items:center;column-gap:10px;padding:10px 0}
+#kRecipes>div+div{border-top:1px solid #d5ded2}
+#kRecipes .k-icon{grid-row:1/4;height:auto;width:100%}
+#kRecipes small{color:#366158}
+@media(orientation:landscape) and (max-height:600px){
+  #kExtra{grid-area:1/1/5/2;margin:8px 3%}
+  .k-counter:has(#kExtra:not([hidden])) .k-guide{grid-row:2/4;flex-direction:column;gap:5px}
+  .k-counter:has(#kExtra:not([hidden])) #kTip{margin:0;max-width:100%}
+  .k-counter:has(#kExtra:not([hidden])) #kTip:before{display:none}
+  .k-portrait{width:min(26%,23dvh)}
+  #kHat{font-size:9px}
+  #kBook,#kStir{font-size:18px}
+  #kSteps{font-size:14px;gap:4px}
 }

@@ -1,0 +1,69 @@
+#goldTip{display:flex;align-items:center;gap:8px;margin:0 0 12px;background:#fff0b0;border-radius:16px;padding:6px 10px;color:#54360a}
+#goldTip img{width:55px}
+#goldTip p{font-size:15px}
+.gold-button,#aquariumBtn,#recipeBook{background:#ffdf71;color:#443200;box-shadow:0 3px #be741d}
+.gold-button{margin:5px 0}
+#goldCatch{width:100%;font-size:18px}
+#journalPanel .tabs{gap:7px;margin:10px 0}
+#journalPanel .tabs button{padding:7px;line-height:1.15}
+#recipeBook{background:#d7f0eb;color:#073c41;box-shadow:0 3px #78afa6;margin:0;border-radius:14px}
+#aquarium{width:min(100%,520px);height:min(100dvh,930px);max-height:100dvh;border-radius:0;padding:0;background:#087d89}
+#aquarium::backdrop{background:#012b35c9}
+.tank{display:grid;grid-template-rows:auto 1fr auto auto;gap:12px;min-height:450px;height:100%;background:url(aquarium.webp) center/100% 100% no-repeat;padding:max(15px,env(safe-area-inset-top)) 14px max(22px,env(safe-area-inset-bottom))}
+.tank-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tank-top h2,#tankMessage{background:#023945ed;color:white;border:1px solid #fff9;border-radius:22px;box-shadow:0 4px 10px #02283542;padding:10px 16px}
+.tank-top h2{font-size:21px}
+#tankMessage{text-align:center;font-size:19px;font-weight:700;justify-self:center}
+#tankActions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+#tankActions button{background:#fffef3;color:#03383e;box-shadow:0 4px #a86527;font-size:18px;min-height:54px;flex:auto;padding:8px}
+#tankActions button.special,#tankActions [aria-pressed=true]{background:#ffdd4e}
+#tankActions button:disabled{background:#d3e4de;color:#36545a}
+#tankActions .bobber{display:grid;justify-items:center;align-content:center;gap:6px;font-size:16px;padding-top:21px}
+.bobber::before{content:'';width:30px;height:37px;border-radius:50%;background:linear-gradient(transparent 52%,white 52% 66%,transparent 66%),radial-gradient(circle at 30% 25%,white,var(--tone) 40%,var(--shade));box-shadow:0 -16px 0 -12px #313d47,0 -24px 0 -12px var(--tone),0 3px 4px #00283744}
+#swimmers{position:relative;min-height:0}
+.swimmer{position:absolute;width:min(34%,17dvh);animation:swim 8s linear infinite;translate:0 -50%}
+.solo .swimmer{width:min(59%,33dvh)}
+.swimmer .fish-art{width:100%;background-position:33.333% 33.333%;filter:drop-shadow(0 10px 7px #00405260);animation:drift 2.4s ease-in-out infinite alternate}
+.feeding .swimmer .fish-art{animation:taste .45s ease-in-out infinite alternate}
+.flakes{position:absolute;inset:0;pointer-events:none}
+.flakes i{position:absolute;width:8px;height:6px;border-radius:45%;background:#ffca44;border:1px solid #914411;animation:crumb 1.65s both}
+#swimmers.leaving .swimmer{animation:away 1.6s ease-in both!important}
+@keyframes away{from{left:18%}to{left:115%;top:10%;opacity:0}}
+@keyframes crumb{0%{top:0;opacity:0}10%{opacity:1}to{top:75%;opacity:0}}
+@keyframes taste{to{transform:translateY(-13%) rotate(-12deg)}}
+@keyframes drift{from{transform:rotate(-4deg) translateY(-4%)}to{transform:rotate(3deg) translateY(4%)}}
+@keyframes swim{
+  0%,100%{left:0;transform:translateX(0) scaleX(1)}
+  45%{left:100%;transform:translateX(-100%) scaleX(1)}
+  50%{left:100%;transform:translateX(-100%) scaleX(-1)}
+  95%{left:0;transform:translateX(0) scaleX(-1)}
+}
+@media(max-width:365px){
+  .tank-top h2,#tankMessage{font-size:17px}
+  #tankActions .bobber{font-size:14px;padding-inline:5px}
+  #goldTip img{width:40px}
+  #goldTip p,.row .gold-button{font-size:14px}
+}
+@media(orientation:portrait) and (max-height:680px){
+  #tackle{max-height:97dvh;padding-bottom:10px}
+  .panel-top{padding:5px 0}
+  #baitPanel #preview{margin-top:5px;font-size:16px}
+  #baitPanel #also{margin:4px 0}
+  #baitList button{padding:4px 0}
+  #baitList .bait-art{width:45px}
+  #goldTip{margin-bottom:7px}
+}
+@media(orientation:landscape) and (max-height:500px){
+  #goldCatch{grid-row:5;grid-column:1;font-size:16px}
+  #aquarium{width:min(100%,940px)}
+  .tank{grid-template-columns:48% 52%;grid-template-rows:auto 1fr auto;min-height:306px;padding:8px max(15px,env(safe-area-inset-right)) 14px max(15px,env(safe-area-inset-left));background-size:100% 145%;gap:5px}
+  #swimmers{grid-area:1/1/4/2}
+  .solo .swimmer{width:67%}
+  #tankActions button{font-size:16px;min-height:44px}
+  #tankActions .bobber{font-size:13px;padding-inline:4px}
+  #tankMessage,.tank-top h2{font-size:16px;padding:9px}
+  #baitPanel #baitList{grid-row:1/5}
+  #goldTip{margin:0;padding:5px}
+  #goldTip img{width:34px}
+  #goldTip p{font-size:13px}
+}

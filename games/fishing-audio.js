@@ -5,7 +5,7 @@
   const gaps = new Map(Object.entries({ // Минимальные паузы между одинаковыми звуками в секундах.
     cast: .24, splash: .16, nibble: .085, bite: .28, hook: .15, // Не теряем быстрые касания поплавка.
     reel: .14, strain: .32, run: .29, catch: .48, break: .25, bait: .09, // Приглушаем частые повторы.
-    sprinkle: .18, sizzle: .25, flip: .3, garnish: .08
+    sprinkle: .18, sizzle: .25, flip: .3, garnish: .08, magic: .7
   }));
 
   function makeState(ctx) { // Готовим один запас шума для воды, лески и катушки.
@@ -66,6 +66,9 @@
     }
 
     switch (event) { // У каждого действия свой короткий звуковой рисунок.
+      case 'magic':
+        [659,988,1319,1175,1568].forEach((hz,i)=>note(i*.13,hz,.56,.052));
+        break;
       case 'sprinkle': // Два коротких взмаха солонкой.
         for(const t of [0,.16]) layer(t,.14,.026,.13,5100,2350,1.1);
         break;
