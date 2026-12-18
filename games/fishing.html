@@ -7,6 +7,7 @@
   <title>🎣 Рыбалка — Симулятор</title>
   <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
   <link rel="stylesheet" href="fishing.css?v=1217b">
+  <link rel="stylesheet" href="kitchen/kitchen.css?v=1218">
 </head>
 <body>
 <main id="game">
@@ -52,6 +53,7 @@
       <div class="stats"><b id="revealWeight"></b><b id="revealPoints"></b></div>
       <p id="revealBehavior"></p>
       <b id="caughtBait"></b>
+      <button id="cookCatch" class="cook" hidden>Приготовить</button>
       <div class="choices"><button id="showCatches">Мой улов</button><button class="primary" id="revealNext">Дальше</button></div>
     </div>
   </section>
@@ -74,12 +76,37 @@
       <div id="entries"></div>
     </section>
   </dialog>
+  <dialog id="kitchen" aria-label="Кухня Димы">
+    <div class="k-counter">
+      <div class="k-nav">
+        <button id="kExit" aria-label="Закрыть кухню" title="Закрыть кухню"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+        <div id="kSteps"></div>
+        <button id="kSpeak" aria-label="Повтори подсказку" title="Повтори подсказку"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4zm5 4q3 3 0 6m3-9q6 6 0 12"/></svg></button>
+      </div>
+      <div class="k-guide">
+        <img src="kitchen/chef.webp" loading="lazy" alt="Мишка-повар">
+        <h2 id="kTip" aria-live="polite"></h2>
+      </div>
+      <div id="kScene">
+        <div id="kVessel"></div>
+        <div id="kFish" class="fish-art" role="img"></div>
+        <div id="kDish" aria-hidden="true"></div>
+        <div id="kAward" hidden>
+          <div aria-label="Три звезды"><i></i><i></i><i></i></div>
+          Шеф Дима
+        </div>
+      </div>
+      <div id="kTools"></div>
+      <div class="k-footer"><button id="kNext"></button></div>
+    </div>
+  </dialog>
 </main>
 <script src="fishing-species.js?v=1217b"></script>
 <script src="fishing-bait.js?v=1217"></script>
 <script src="fishing-fight.js?v=1217b"></script>
-<script src="fishing-audio.js?v=1217"></script>
-<script src="fishing-journal.js?v=1217"></script>
+<script src="fishing-audio.js?v=1218"></script>
+<script src="fishing-journal.js?v=1218"></script>
+<script src="fishing-kitchen.js?v=1218"></script>
 <script>
 (function(){
 'use strict';
@@ -209,6 +236,12 @@ const tensionLabel = document.getElementById('tensionLabel');
 const fightTip = document.getElementById('fightTip');
 const reveal = document.getElementById('reveal');
 const muteBtn = document.getElementById('muteBtn');
+const kitchen = document.getElementById('kitchen');
+const cookCatch = document.getElementById('cookCatch');
+const cook = FishingKitchen.create(logbook,play,haptic,()=>muted);
+let latestCatch;
+// Сохраняем именно этот улов, даже если в журнале открыли другую рыбу.
+cookCatch.addEventListener('click',()=>{ if(latestCatch) cook(latestCatch); });
 
 let bannerTimer = null;
 function setBanner(text, type='info', dur=0){
@@ -489,6 +522,8 @@ function doCatch(){
   showReveal(currentFish);
 }
 function showReveal(f){
+  latestCatch=f.junk?null:{id:f.id,g:Math.round(f.weight*1000)};
+  cookCatch.hidden=!latestCatch;
   document.getElementById('revealName').textContent = f.name;
   document.getElementById('revealBehavior').textContent = f.profile.note;
   hideBanner();
@@ -509,6 +544,7 @@ function drawRevealFish(f){
   const start=performance.now();
   function step(){
     if(phase!=='catch' || currentFish!==f) return;
+    if(kitchen.open){ requestAnimationFrame(step); return; }
     const t=(performance.now()-start)/1000;
     c2.clearRect(0,0,640,320);
     drawFishByName(c2, f.name, 320,160, f.junk?145:235, Math.sin(t*1.6)*.025, t*3);
@@ -530,7 +566,7 @@ logbook.bind(() => {
   play('bait');
   haptic(18);
   setBanner('На крючке · '+logbook.bait.name,'success',2200);
-});
+},cook);
 toReady();
 
 // ============== INPUT ==============
@@ -1496,7 +1532,7 @@ function loop(now){
   // Натяжение зависит от прошедшего времени, а не от частоты отрисовки.
   const dt = Math.max(0,Math.min(1,(now-lastTime)/1000));
   lastTime = now;
-  if(!document.hidden){ update(dt); render(); }
+  if(!document.hidden && !kitchen.open){ update(dt); render(); }
   requestAnimationFrame(loop);
 }
 document.addEventListener('visibilitychange', ()=>{
