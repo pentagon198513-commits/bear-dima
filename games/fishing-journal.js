@@ -121,6 +121,14 @@
       return item;
     }
     let cook,visit;
+    function openKitchen(){
+      if(saved) entries=load();
+      // Подарок мишки не меняет ни журнал, ни рекорды игрока.
+      for(let i=entries.length-1;i>=0;i--){
+        if(entries[i].id!=='gold') return cook(entries[i]);
+      }
+      cook({id:'crucian',gift:true});
+    }
     function showEntries(allSpecies){
       const list=byId('entries');
       const total=entries.reduce((sum,e)=>sum+e.g,0);
@@ -158,6 +166,7 @@
     function bind(onAttach,onCook,onVisit){
       cook=onCook;
       visit=onVisit;
+      byId('kitchenBtn').addEventListener('click',openKitchen);
       for(const choice of baits){
         const button=node('button');
         button.value=choice.id;
@@ -179,7 +188,7 @@
       byId('history').addEventListener('click',()=>showEntries(false));
       refresh();
     }
-    return {read,write,bind,weight,add,countBite,goldEntries,decide,
+    return {read,write,bind,weight,add,countBite,goldEntries,decide,openKitchen,
       get saved(){return saved;},get latest(){return latest;},get streak(){return streak;},get bait(){return bait;}};
   }
   window.FishingJournal={create};

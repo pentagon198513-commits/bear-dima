@@ -213,6 +213,12 @@ fishing.visibility(false,fishing.time()+5000);
 const saved={fishingM2:'1',fishingR2:'62',fishingLog1:'bad'};
 const play=()=>loadGame('games/fishing.html','{logbook,pickFish,startCharge,phase:()=>phase,catchOne(junk=false){currentFish=mkFish(junk?FISH.find(f=>f.junk):FISH[9]);doCatch();}}',saved);
 const trip=play();
+const starter=loadGame('games/fishing.html','{logbook}',{fishingM2:'1',fishingLog1:JSON.stringify([
+  {id:'gold',time:1,bait:'fly',g:480}
+])});
+starter.elements.get('kitchenBtn').listeners.click();
+assert.equal(starter.elements.get('kTip').textContent,'Карась от мишки','Золотая не попадает на кухню');
+assert.equal(starter.api.logbook.goldEntries().length,1);
 const click=id=>trip.elements.get(id).listeners.click({});
 const types=new Set();
 for(const bait of fishing.api.baits.baits){
@@ -274,6 +280,8 @@ next.elements.get('kitchen').listeners.close();
 assert.ok(![...next.timers.values()].some(t=>t.repeat || t.ms===3000),'Выход отменяет жарку и звук');
 assert.equal(next.elements.get('kitchen').open,false);
 assert.equal(saved.fishingLog1,logBefore,'Кухня не списывает рыбу из журнала');
+next.elements.get('kitchenBtn').listeners.click();
+assert.match(next.elements.get('kTip').textContent,/^Карп/,'С кухни открывается последняя обычная рыба');
 for(let i=0;i<20;i++) next.api.logbook.countBite('perch');
 const lucky=play().api;
 assert.equal(lucky.pickFish().id,'gold','Серия сохраняется после перезапуска');

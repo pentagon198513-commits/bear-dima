@@ -107,7 +107,7 @@
       extra.hidden=true;
       updateHat();
       steps.textContent='Кухня Димы';
-      say('Что приготовим?');
+      say(title);
       vessel.className='board';
       tools.replaceChildren();
       for(const [key,[name,,action]] of Object.entries(methods)){
@@ -431,7 +431,7 @@
       dish.replaceChildren();
       byId('kBook')?.remove();
       if(!roast.src) roast.src='kitchen/roast.webp';
-      title=fish[index].name+' · '+logbook.weight(entry.g);
+      title=entry.gift?'Карась от мишки':fish[index].name+' · '+logbook.weight(entry.g);
       sprite.setAttribute('aria-label',title);
       sprite.className='fish-art';
       sprite.style.backgroundPosition=index%4*100/3+'% '+Math.floor(index/4)*100/3+'%';
