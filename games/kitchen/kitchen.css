@@ -24,7 +24,9 @@
 .k-nav{display:flex;align-items:center;justify-content:space-between;padding:0 4%}
 .k-nav button,#kSteps,.k-status{background:#053e47f5;border:1px solid #fff9;box-shadow:0 3px 8px #012e4438;border-radius:30px;color:white;height:46px}
 .k-nav button{width:46px}
-.k-nav svg{width:26px;height:26px;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.k-nav svg,#kUndo svg{width:26px;height:26px;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;fill:none}
+#kMute[aria-pressed=true] .cross,#kMute[aria-pressed=false] .waves{display:none}
+#kitchen #kMute[aria-pressed=false]{background:#9e3519}
 #kSteps{padding:0 15px;display:flex;align-items:center;gap:8px;font-size:17px}
 #kSteps i{width:13px;height:13px;border:2px solid #bbdedd;border-radius:50%}
 #kSteps i.done{background:#ffdf60;border-color:#ffdf60}
@@ -55,16 +57,26 @@
 #kTools{display:flex;align-items:center;justify-content:center;gap:3%;padding:0 4%}
 #kTools .tool{position:relative;background:#fffef5;border-radius:19px;width:31%;height:min(88%,126px);padding:3px 0 7px;flex-direction:column;gap:1px;box-shadow:0 5px 0 #b86930,0 6px 12px #542a1944;border:3px solid white;font-size:18px;touch-action:none}
 .k-art{display:block;aspect-ratio:1;background:url(food.webp) no-repeat;background-size:300% 200%;height:72%;max-width:95%;pointer-events:none}
-#kTools .tool[aria-pressed=true]{border-color:#008568;background:#edfff3;box-shadow:0 5px 0 #006451}
-.tool[aria-pressed=true]:after{content:'✓';position:absolute;top:-8px;right:-5px;color:white;background:#00785b;width:27px;height:27px;line-height:26px;border-radius:50%;border:2px solid white}
+.k-art.veg{background-image:url(vegetables.webp)}
+#kShelf,#kSpices{display:flex;align-items:center;gap:6px;min-width:0}
+#kShelf{padding:0 2%}
+#kSpices{flex:1;height:100%}
+#kPrev,#kMore,#kUndo{height:52px;flex:0 0 44px;background:#063e48;color:white;box-shadow:0 4px #40241273;font-size:36px;border:1px solid #fff9}
+#kUndo{margin-right:10px}
+#kUndo:disabled{background:#436064;color:#a6c4c6}
+#kUndo:not([hidden])+#kNext{width:calc(90% - 54px)}
+#kSpices .tool{position:relative;flex:1;min-width:0;flex-direction:column;gap:2px;font-size:15px;height:min(88%,116px);border:2px solid white;box-shadow:0 4px #b86930;background:#fffef5;touch-action:none}
+#kSpices .tool:not([data-amount=""])::after{content:attr(data-amount);position:absolute;top:-8px;right:-4px;color:white;background:#00785b;min-width:25px;padding:0 3px;line-height:24px;border-radius:16px;border:2px solid white;font-size:14px}
+.k-counter:has(#kShelf:not([hidden])):has(#kTools:not([hidden])){grid-template-rows:8% 16% 36% 10% 18% 12%}
+.k-counter:has(#kShelf:not([hidden])):has(#kTools:not([hidden])) #kScene{width:min(90%,35dvh,345px)}
+#kShelf:not([hidden])~.k-footer{padding-bottom:4px}
 .k-footer{display:flex;align-items:center;justify-content:center;padding-bottom:10px}
 #kNext{width:90%;height:min(78%,66px);border-radius:20px;font-size:23px}
 #kNext:disabled{background:#fff7d9;color:#72552e}
 #kDish .k-art,.k-drag{position:absolute;height:auto;filter:drop-shadow(0 3px 3px #38200b55);animation:k-pop .25s ease-out}
 .k-drag{position:fixed;z-index:3;width:84px;transform:translate(-50%,-75%) rotate(-28deg)}
-.lemon{width:29%;left:19%;top:16%;rotate:-18deg}
-.dill{width:32%;left:45%;top:14%;rotate:43deg}
-.tomato{width:25%;left:51%;top:63%;rotate:18deg}
+.topping{width:19%;translate:-50% -50%}
+.pan~#kDish .topping,.pot~#kDish .topping{width:17%}
 #kDish i{position:absolute;width:3px;height:3px;border-radius:50%;box-shadow:0 1px 2px #40210088;animation:k-drop .52s ease-out both}
 #kDish .grain:nth-child(odd){opacity:.82;box-shadow:3px 1px 1px #fffa}
 #kDish .bubble{width:6px;height:6px;background:#ecbe4455;border:1px solid #ffd47888;animation:k-boil 1s infinite alternate}
@@ -110,10 +122,7 @@
 @keyframes k-glow{to{filter:drop-shadow(0 0 15px #ffae00) saturate(1.7)}}
 .k-icon{display:block;aspect-ratio:1;height:72%;max-width:96%;pointer-events:none}
 .k-icon.Fry{background-image:url(utensils.webp);background-size:276.9% 100%;background-position:50.4% 0}
-#kVessel.pot~#kDish{inset:17% 8% 35%}
-.bowl~#kDish .lemon{left:16%;top:29%}
-.bowl~#kDish .dill{left:49%;top:22%}
-.bowl~#kDish .tomato{top:48%;left:44%}
+#kVessel.pot~#kDish{inset:6% 3% 12%}
 #kDish .k-art{filter:drop-shadow(0 2px 2px #321907aa) drop-shadow(0 0 2px white)}
 #kTools label,#kStir,#kBook,#recipeBook{background:#ffdd4e;box-shadow:inset 0 3px #fff9,0 4px 0 #bc641c;border-radius:20px;color:#243322}
 #kStir,#kBook{height:min(78%,66px);width:90%;font-size:20px}
@@ -143,4 +152,30 @@
   #kHat{font-size:9px}
   #kBook,#kStir{font-size:18px}
   #kSteps{font-size:14px;gap:4px}
+}
+@media(max-width:410px),(max-height:700px){
+  #kSpices .tool{font-size:13px}
+  #kSteps{padding:0 9px}
+  .k-status{font-size:15px;padding:7px}
+  .k-status div{height:8px;margin-top:5px}
+}
+@media(max-width:365px),(orientation:landscape) and (max-height:600px){
+  #kSpices .tool{font-size:12px}
+  #kSteps i{width:10px;height:10px}
+  #kSteps{gap:3px;padding:0 7px;font-size:14px}
+  #kShelf,#kSpices{gap:3px}
+  #kShelf{padding:0 3px}
+  #kSpices .k-art{height:61%}
+  #kUndo:not([hidden])+#kNext{font-size:17px}
+  #kUndo{height:44px}
+}
+@media(orientation:landscape) and (max-height:600px){
+  .k-counter:has(#kShelf:not([hidden])):has(#kTools:not([hidden])){grid-template-rows:16% 19% 16% 30% 19%}
+  .k-counter:has(#kShelf:not([hidden])):has(#kTools:not([hidden])) #kScene{grid-row:1/6;width:min(100%,90dvh)}
+  .k-counter:has(#kShelf:not([hidden])) .k-portrait{width:min(23%,17dvh)}
+  .k-counter:has(#kShelf:not([hidden])) #kTip{font-size:15px;padding:6px}
+  #kPrev,#kMore{flex-basis:38px}
+  #kSpices .tool{font-size:11px}
+  #kSteps i{display:none}
+  .k-nav{padding:0}
 }

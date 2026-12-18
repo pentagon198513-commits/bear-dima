@@ -5,7 +5,8 @@
   const gaps = new Map(Object.entries({ // Минимальные паузы между одинаковыми звуками в секундах.
     cast: .24, splash: .16, nibble: .085, bite: .28, hook: .15, // Не теряем быстрые касания поплавка.
     reel: .14, strain: .32, run: .29, catch: .48, break: .25, bait: .09, // Приглушаем частые повторы.
-    sprinkle: .18, sizzle: .25, flip: .3, garnish: .08, magic: .7
+    sprinkle: .055, paprika: .055, pour: .08, boil: .2, stir: .08, chop: .06,
+    sizzle: .09, flip: .3, garnish: .08, magic: .7
   }));
 
   function makeState(ctx) { // Готовим один запас шума для воды, лески и катушки.
@@ -70,10 +71,28 @@
         [659,988,1319,1175,1568].forEach((hz,i)=>note(i*.13,hz,.56,.052));
         break;
       case 'sprinkle': // Два коротких взмаха солонкой.
-        for(const t of [0,.16]) layer(t,.14,.026,.13,5100,2350,1.1);
+      case 'paprika':
+        for(const t of [0,.15]){
+          layer(t,.175,.032,.32,event==='sprinkle'?5700:3150,1900,.86);
+          for(let i=0;i<8;i++) layer(t+Math.random()*.11,.025,.002,.21,5000,1350,2);
+        }
+        break;
+      case 'stir':
+        layer(0,.39,.09,.27,490,1050,.72);
+        note(.27,1220,.18,.047);
+        bubble(.105,320,.07);
+        break;
+      case 'pour':
+      case 'boil':
+        layer(0,.55,.055,.23,590,290,.8);
+        for(let i=0;i<7;i++) bubble(i*.055,145+Math.random()*245,.052);
+        break;
+      case 'chop':
+        layer(0,.11,.004,.38,1800,410,.95);
+        layer(.025,.12,.003,.12,370,135);
         break;
       case 'sizzle': // Тихое шипение и нерегулярные щелчки масла.
-        layer(0,.68,.13,.115,3300,2600,.54);
+        layer(0,.68,.045,.245,3600,2400,.54);
         for(let i=0;i<6;i++) layer(Math.random()*.32,.042,.002,.1,1800+Math.random()*3000,890,1.7);
         break;
       case 'flip': // Лопатка и лёгкий стук о сковороду.

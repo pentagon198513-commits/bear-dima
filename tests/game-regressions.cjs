@@ -18,7 +18,7 @@ function loadGame(file, expose, saved = {}) {
     if (elements.has(id)) return elements.get(id);
     const classes = new Set();
     const el = {style: {setProperty(k,v){this[k]=v;}}, dataset:{}, textContent: '', innerHTML: '', listeners: {}, drawCalls: 0,
-      querySelector: element, replaceWith(){}, after(){}, prepend(...items){this.children.unshift(...items);},
+      querySelector: element, querySelectorAll:()=>[], pause(){}, replaceWith(){}, after(){}, prepend(...items){this.children.unshift(...items);},
       classList: {add: (...names) => names.forEach(n => classes.add(n)),
         remove: (...names) => names.forEach(n => classes.delete(n)), contains: n => classes.has(n)},
       addEventListener: (name, fn) => { el.listeners[name] = fn; }, appendChild() {},
@@ -272,6 +272,11 @@ assert.equal(next.elements.get('kitchen').open,true);
 assert.match(next.elements.get('kFish')['aria-label'],/^Карп/);
 assert.equal(next.elements.get('kSpeak').hidden,true);
 next.elements.get('kTools').children[0].listeners.click();
+const salt=next.elements.get('kSpices').children[0];
+salt.listeners.click({}); salt.listeners.click({});
+assert.equal(salt.dataset.amount,'2','Повторное нажатие добавляет вторую порцию');
+next.elements.get('kUndo').listeners.click();
+assert.equal(salt.dataset.amount,'1','Отмена убирает одну порцию');
 next.elements.get('kNext').listeners.click();
 assert.equal(next.elements.get('kNext').disabled,true);
 assert.ok([...next.timers.values()].some(t=>t.repeat));
