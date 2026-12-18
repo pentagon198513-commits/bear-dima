@@ -47,6 +47,8 @@ function loadGame(file, expose, saved = {}) {
     requestAnimationFrame() {}, addEventListener() {}, Image: class {},
     setTimeout: (fn, ms) => { timers.set(++timerId, {fn, ms}); return timerId; },
     clearTimeout: id => timers.delete(id),
+    setInterval: (fn, ms) => { timers.set(++timerId, {fn, ms, repeat:true}); return timerId; },
+    clearInterval: id => timers.delete(id),
     AudioContext: class {
       currentTime = 0; state = 'running'; destination = {};
       suspend() { this.state='suspended'; return Promise.resolve(); }
@@ -236,17 +238,34 @@ trip.api.startCharge();
 trip.elements.get('actionBtn').listeners.touchcancel();
 assert.equal(trip.api.phase(),'ready');
 trip.api.catchOne();
+assert.equal(trip.elements.get('cookCatch').hidden,false,'Свежую рыбу можно приготовить');
 click('showCatches');
 assert.equal(trip.elements.get('entries').children.length,1);
 click('species');
 assert.equal(trip.elements.get('entries').children.length,16);
 trip.api.catchOne(true);
+assert.equal(trip.elements.get('cookCatch').hidden,true,'Сапог не попадает на кухню');
 assert.equal(JSON.parse(saved.fishingLog1).length,1);
 const next=play();
 assert.equal(next.api.logbook.bait.id,'corn');
 next.elements.get('journalBtn').listeners.click();
 assert.match(next.elements.get('entries').children[0].children[0].children[1].children[1].textContent,/Кукуруза/);
 assert.equal(next.elements.get('vRecord').textContent,62);
+const meal=next.elements.get('entries').children[0].children[0].children[1].children[3];
+assert.match(meal['aria-label'],/Приготовить: Карп/);
+const logBefore=saved.fishingLog1;
+meal.listeners.click({preventDefault(){}});
+assert.equal(next.elements.get('kitchen').open,true);
+assert.match(next.elements.get('kFish')['aria-label'],/^Карп/);
+assert.equal(next.elements.get('kSpeak').hidden,true);
+next.elements.get('kNext').listeners.click();
+assert.equal(next.elements.get('kNext').disabled,true);
+assert.ok([...next.timers.values()].some(t=>t.repeat));
+next.elements.get('kExit').listeners.click();
+next.elements.get('kitchen').listeners.close();
+assert.ok(![...next.timers.values()].some(t=>t.repeat || t.ms===3000),'Выход отменяет жарку и звук');
+assert.equal(next.elements.get('kitchen').open,false);
+assert.equal(saved.fishingLog1,logBefore,'Кухня не списывает рыбу из журнала');
 console.log('Проверены наживки, журнал, отмена и повторное открытие игры.');
 const race = loadGame('games/car-runner.html', `{
   startEngine, stopEngine,

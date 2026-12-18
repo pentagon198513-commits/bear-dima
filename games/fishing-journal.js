@@ -76,17 +76,27 @@
       dialog.showModal();
       dialog.scrollTop=0;
     }
-    function row(f,title,detail,info){
+    function row(f,title,detail,info,entry){
       const item=node('details','','row');
       const summary=node('summary');
       const body=node('div');
       body.append(node('b',title),node('p',detail),node('small',info));
+      if(entry){
+        const button=node('button','Приготовить','cook');
+        button.setAttribute('aria-label','Приготовить: '+title);
+        button.addEventListener('click',event=>{
+          event.preventDefault(); // Не раскрываем карточку под кухней.
+          cook(entry);
+        });
+        body.append(button);
+      }
       summary.append(picture(f),body);
       const zoom=picture(f);
       zoom.classList.add('zoom');
       item.append(summary,zoom,node('strong',f.name),node('p',FishingSpecies.profiles[f.id].note,'description'));
       return item;
     }
+    let cook;
     function showEntries(allSpecies){
       const list=byId('entries');
       const total=entries.reduce((sum,e)=>sum+e.g,0);
@@ -111,7 +121,7 @@
           const end=Math.max(0,cursor-25);
           while(cursor>end){
             const entry=entries[--cursor], f=bySpecies.get(entry.id);
-            list.append(row(f,f.name+' · '+weight(entry.g),'Наживка · '+byBait.get(entry.bait).name,date.format(entry.time)));
+            list.append(row(f,f.name+' · '+weight(entry.g),'Наживка · '+byBait.get(entry.bait).name,date.format(entry.time),entry));
           }
           if(cursor) list.append(more);
           else more.remove();
@@ -120,7 +130,8 @@
         page();
       }
     }
-    function bind(onAttach){
+    function bind(onAttach,onCook){
+      cook=onCook;
       for(const choice of baits){
         const button=node('button');
         button.value=choice.id;
