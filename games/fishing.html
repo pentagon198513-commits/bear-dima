@@ -7,13 +7,14 @@
   <title>🎣 Рыбалка — Симулятор</title>
   <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
   <link rel="stylesheet" href="fishing.css?v=1218k">
-  <link rel="stylesheet" href="kitchen/kitchen.css?v=1218g">
+  <link rel="stylesheet" href="kitchen/kitchen.css?v=1218s">
   <link rel="stylesheet" href="fishing-gold.css?v=1218g">
   <!-- Загружаем крупные иллюстрации за время ловли, уступая очередь озеру и рыбам. -->
   <link rel="preload" as="image" fetchpriority="low" href="kitchen/table.webp">
   <link rel="preload" as="image" fetchpriority="low" href="kitchen/recipes.webp">
   <link rel="preload" as="image" fetchpriority="low" href="kitchen/utensils.webp">
   <link rel="preload" as="image" fetchpriority="low" href="kitchen/food.webp">
+  <link rel="preload" as="image" fetchpriority="low" href="kitchen/vegetables.webp">
   <link rel="preload" as="image" fetchpriority="low" href="aquarium.webp">
 </head>
 <body>
@@ -88,11 +89,14 @@
     </section>
   </dialog>
   <dialog id="kitchen" aria-label="Кухня Димы">
+    <audio id="kFrySound" preload="auto" loop src="kitchen/fry.mp3"></audio>
+    <audio id="kBoilSound" preload="auto" loop src="kitchen/boil.mp3"></audio>
     <div class="k-counter">
       <div class="k-nav">
         <button id="kExit" aria-label="Закрыть кухню" title="Закрыть кухню"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
         <div id="kSteps"></div>
-        <button id="kSpeak" aria-label="Повтори подсказку" title="Повтори подсказку"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4zm5 4q3 3 0 6m3-9q6 6 0 12"/></svg></button>
+        <button id="kSpeak" aria-label="Повтори подсказку" title="Повтори подсказку"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11a9 9 0 0 1-12 9l-6 1 1-6a9 9 0 1 1 17-4M8 10h8m-8 4h5"/></svg></button>
+        <button id="kMute"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="waves" d="M16 9q3 3 0 6m3-9q6 6 0 12"/><path class="cross" d="m16 9 6 6m0-6-6 6"/></svg></button>
       </div>
       <div class="k-guide">
         <img src="kitchen/chef.webp" loading="lazy" alt="Мишка-повар">
@@ -108,7 +112,15 @@
         </div>
       </div>
       <div id="kTools"></div>
-      <div class="k-footer"><button id="kNext"></button></div>
+      <div id="kShelf" hidden>
+        <button id="kPrev" title="Предыдущие продукты" aria-label="Предыдущие продукты">‹</button>
+        <div id="kSpices"></div>
+        <button id="kMore" title="Другие продукты" aria-label="Другие продукты">›</button>
+      </div>
+      <div class="k-footer">
+        <button id="kUndo" hidden aria-label="Убрать последнюю порцию" title="Убрать последнюю порцию"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-2"/></svg></button>
+        <button id="kNext"></button>
+      </div>
       <div id="kExtra" hidden></div>
     </div>
   </dialog>
@@ -124,10 +136,10 @@
 <script src="fishing-species.js?v=1217b"></script>
 <script src="fishing-bait.js?v=1218g"></script>
 <script src="fishing-fight.js?v=1217b"></script>
-<script src="fishing-audio.js?v=1218g"></script>
+<script src="fishing-audio.js?v=1218s"></script>
 <script src="fishing-journal.js?v=1218k"></script>
 <script src="fishing-gold.js?v=1218g"></script>
-<script src="fishing-kitchen.js?v=1218k"></script>
+<script src="fishing-kitchen.js?v=1218s"></script>
 <script>
 (function(){
 'use strict';
@@ -217,7 +229,7 @@ function audio(){
       const AC = window.AudioContext || window.webkitAudioContext;
       if(AC) _ac = new AC();
     }
-    if(_ac && _ac.state==='suspended') _ac.resume();
+    if(_ac && ['suspended','interrupted'].includes(_ac.state)) _ac.resume().catch(()=>{});
     return _ac;
   }catch(e){ return null; }
 }
@@ -259,7 +271,7 @@ const reveal = document.getElementById('reveal');
 const muteBtn = document.getElementById('muteBtn');
 const kitchen = document.getElementById('kitchen');
 const cookCatch = document.getElementById('cookCatch');
-const cook = FishingKitchen.create(logbook,play,haptic,()=>muted);
+const cook = FishingKitchen.create(logbook,play,haptic,()=>muted,toggleMute);
 const magic = FishingGold.create(logbook,play,haptic);
 const tank = document.getElementById('aquarium');
 const goldCatch = document.getElementById('goldCatch');
@@ -307,12 +319,13 @@ function soundState(){
   muteBtn.setAttribute('aria-label',muteBtn.title);
 }
 soundState();
-muteBtn.addEventListener('click', ()=>{
+function toggleMute(){
   muted = !muted;
   logbook.write('fishingM2', muted?'1':'0');
   soundState();
   play('bait');
-});
+}
+muteBtn.addEventListener('click',toggleMute);
 
 function toReady(){
   reelIn();
