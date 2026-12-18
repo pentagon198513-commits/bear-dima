@@ -162,6 +162,19 @@ dialog{width:min(94%,510px);max-width:100%;max-height:92vh;max-height:92dvh;over
 #vibrate{position:absolute;left:14px;bottom:calc(var(--edge) + 86px);background:#053842ed;color:white;border:1px solid #fff9;font-size:15px}
 #vibrate::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:#c7ccd1;margin-right:8px}
 #vibrate[aria-pressed=true]::before{background:#80ee9d}
+#kitchenBtn{position:absolute;left:max(14px,env(safe-area-inset-left));bottom:var(--edge);font-size:19px;border-radius:18px;border:2px solid white;padding:6px 16px}
+@media(max-width:900px){
+  #kitchenBtn{bottom:calc(var(--edge) + 86px)}
+  #game #vibrate{bottom:calc(var(--edge) + 152px)}
+}
+@media(max-width:680px){
+  #kitchenBtn{bottom:calc(var(--edge) + 135px);width:154px}
+  #game #vibrate{bottom:calc(var(--edge) + 202px)}
+}
+@media(max-height:500px) and (orientation:landscape){
+  #kitchenBtn{left:auto;right:max(14px,env(safe-area-inset-right));bottom:calc(var(--edge) + 105px);width:auto;padding:3px 9px;font-size:16px}
+  #game #vibrate{bottom:calc(var(--edge) + 76px)}
+}
 #shore{position:absolute;top:calc(max(12px,env(safe-area-inset-top)) + 68px);left:50%;transform:translateX(-50%);width:min(86%,340px);color:white;background:#042d36f2;border:1px solid #fff9;padding:10px 16px 14px;border-radius:18px;pointer-events:none}
 #shore>div:first-child{display:flex;align-items:center;justify-content:space-between;font-size:18px;font-weight:600}
 #meters{font-size:23px;font-variant-numeric:tabular-nums;color:#ffdf72}

@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0a3a5c" />
   <title>🎣 Рыбалка — Симулятор</title>
   <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
-  <link rel="stylesheet" href="fishing.css?v=1217b">
+  <link rel="stylesheet" href="fishing.css?v=1218k">
   <link rel="stylesheet" href="kitchen/kitchen.css?v=1218g">
   <link rel="stylesheet" href="fishing-gold.css?v=1218g">
   <!-- Загружаем крупные иллюстрации за время ловли, уступая очередь озеру и рыбам. -->
@@ -30,6 +30,7 @@
   </header>
   <div class="banner" id="banner" role="status"></div>
   <button id="vibrate" hidden aria-pressed="true">Вибрация</button>
+  <button id="kitchenBtn" class="cook" hidden>Кухня</button>
   <div id="gear" hidden>
     <button id="journalBtn"><span class="book" aria-hidden="true">📖</span>Мой улов <small id="collection"></small></button>
     <button id="baitBtn"><span id="onHook"></span><span>Наживка<b id="baitName"></b></span><span aria-hidden="true">›</span></button>
@@ -124,9 +125,9 @@
 <script src="fishing-bait.js?v=1218g"></script>
 <script src="fishing-fight.js?v=1217b"></script>
 <script src="fishing-audio.js?v=1218g"></script>
-<script src="fishing-journal.js?v=1218g"></script>
+<script src="fishing-journal.js?v=1218k"></script>
 <script src="fishing-gold.js?v=1218g"></script>
-<script src="fishing-kitchen.js?v=1218g"></script>
+<script src="fishing-kitchen.js?v=1218k"></script>
 <script>
 (function(){
 'use strict';
@@ -278,6 +279,7 @@ function hideBanner(){ banner.classList.remove('show'); }
 
 function setAction(mode){
   document.getElementById('gear').hidden=mode!=='cast';
+  document.getElementById('kitchenBtn').hidden=mode!=='cast';
   vibration.hidden=mode!=='cast' || typeof navigator.vibrate!=='function';
   actionBtn.style.display='';
   actionBtn.className = 'action '+mode;
@@ -596,6 +598,7 @@ logbook.bind(() => {
   setBanner('На крючке · '+logbook.bait.name,'success',2200);
 },cook,magic.visit);
 toReady();
+if(window.location?.hash==='#cook') logbook.openKitchen();
 
 // ============== INPUT ==============
 function aDown(e){
