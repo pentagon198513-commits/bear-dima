@@ -9,6 +9,12 @@
   <link rel="stylesheet" href="fishing.css?v=1217b">
   <link rel="stylesheet" href="kitchen/kitchen.css?v=1218g">
   <link rel="stylesheet" href="fishing-gold.css?v=1218g">
+  <!-- Загружаем крупные иллюстрации за время ловли, уступая очередь озеру и рыбам. -->
+  <link rel="preload" as="image" fetchpriority="low" href="kitchen/table.webp">
+  <link rel="preload" as="image" fetchpriority="low" href="kitchen/recipes.webp">
+  <link rel="preload" as="image" fetchpriority="low" href="kitchen/utensils.webp">
+  <link rel="preload" as="image" fetchpriority="low" href="kitchen/food.webp">
+  <link rel="preload" as="image" fetchpriority="low" href="aquarium.webp">
 </head>
 <body>
 <main id="game">
@@ -70,7 +76,7 @@
         <div><b>Чаще клюют</b><div id="targets"></div></div>
       </div>
       <p id="also"></p>
-      <div id="goldTip"><img src="kitchen/chef.webp" alt="Мишка" loading="lazy"><div><b id="goldOdds"></b><p id="goldAdvice"></p></div></div>
+      <div id="goldTip"><img src="kitchen/chef.webp" alt="Мишка" fetchpriority="low"><div><b id="goldOdds"></b><p id="goldAdvice"></p></div></div>
       <button class="primary" id="attach">Насадить на крючок</button>
     </section>
     <section id="journalPanel">
