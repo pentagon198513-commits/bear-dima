@@ -17,7 +17,8 @@ function loadGame(file, expose, saved = {}) {
   function element(id) {
     if (elements.has(id)) return elements.get(id);
     const classes = new Set();
-    const el = {style: {}, textContent: '', innerHTML: '', listeners: {}, drawCalls: 0,
+    const el = {style: {setProperty(k,v){this[k]=v;}}, dataset:{}, textContent: '', innerHTML: '', listeners: {}, drawCalls: 0,
+      querySelector: element, replaceWith(){}, after(){}, prepend(...items){this.children.unshift(...items);},
       classList: {add: (...names) => names.forEach(n => classes.add(n)),
         remove: (...names) => names.forEach(n => classes.delete(n)), contains: n => classes.has(n)},
       addEventListener: (name, fn) => { el.listeners[name] = fn; }, appendChild() {},
@@ -217,12 +218,18 @@ const types=new Set();
 for(const bait of fishing.api.baits.baits){
   const pool=fishing.api.baits.targets(bait.id);
   assert.ok(pool.length>=4 && pool.length<16);
+  let gold=0;
   for(let i=0;i<10000;i++){
     const f=fishing.api.baits.choose(bait.id,'',()=>i/10000);
+    if(f.id==='gold') gold++;
     if(f.junk) continue;
     assert.ok(pool.includes(f));
     types.add(f.id);
   }
+  const rates={worm:3,bread:8,corn:5,fly:10,minnow:1,meat:1};
+  assert.equal(gold,100*rates[bait.id]);
+  assert.equal(fishing.api.baits.choose(bait.id,'',()=>.99,19).id==='gold',false);
+  assert.equal(fishing.api.baits.choose(bait.id,'',()=>.99,20).id,'gold');
 }
 assert.equal(types.size,16);
 click('baitBtn');
@@ -258,6 +265,7 @@ meal.listeners.click({preventDefault(){}});
 assert.equal(next.elements.get('kitchen').open,true);
 assert.match(next.elements.get('kFish')['aria-label'],/^Карп/);
 assert.equal(next.elements.get('kSpeak').hidden,true);
+next.elements.get('kTools').children[0].listeners.click();
 next.elements.get('kNext').listeners.click();
 assert.equal(next.elements.get('kNext').disabled,true);
 assert.ok([...next.timers.values()].some(t=>t.repeat));
@@ -266,6 +274,16 @@ next.elements.get('kitchen').listeners.close();
 assert.ok(![...next.timers.values()].some(t=>t.repeat || t.ms===3000),'Выход отменяет жарку и звук');
 assert.equal(next.elements.get('kitchen').open,false);
 assert.equal(saved.fishingLog1,logBefore,'Кухня не списывает рыбу из журнала');
+for(let i=0;i<20;i++) next.api.logbook.countBite('perch');
+const lucky=play().api;
+assert.equal(lucky.pickFish().id,'gold','Серия сохраняется после перезапуска');
+lucky.logbook.countBite('gold');
+assert.equal(lucky.logbook.streak,0);
+lucky.logbook.add({id:'gold',weight:.33});
+const time=lucky.logbook.latest.time;
+assert.ok(lucky.logbook.decide(time,'tank'));
+assert.equal(next.api.logbook.decide(time,'ice'),false,'Нельзя отпустить уже поселённую рыбку');
+assert.equal(play().api.logbook.goldEntries()[0].choice,'tank');
 console.log('Проверены наживки, журнал, отмена и повторное открытие игры.');
 const race = loadGame('games/car-runner.html', `{
   startEngine, stopEngine,

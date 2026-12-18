@@ -36,6 +36,24 @@
   }
   function create(){
     let entries=load(), saved=true;
+    let latest=null;
+    let streak=Math.min(FishingBait.limit,Math.max(0,parseInt(read('goldStreak'),10)||0));
+    function countBite(id){
+      streak=id==='gold'?0:Math.min(FishingBait.limit,streak+1);
+      write('goldStreak',String(streak));
+    }
+    // В старом журнале у золотых рыбок ещё нет решения. Его можно принять сейчас.
+    function goldEntries(){
+      if(saved) entries=load();
+      return entries.filter(e=>e.id==='gold');
+    }
+    function decide(time,choice){
+      const entry=goldEntries().find(e=>e.time===time);
+      if(!entry || entry.choice) return false;
+      entry.choice=choice;
+      saved=write(storageKey,JSON.stringify(entries));
+      return true;
+    }
     let bait=byBait.get(read('fishingBait')) || baits[0], pending=bait;
     const dialog=byId('tackle');
     function refresh(){
@@ -49,7 +67,8 @@
       if(saved) entries=load();
       const g=Math.round(f.weight*1000);
       const best=entries.reduce((max,e)=>e.id===f.id?Math.max(max,e.g):max,0);
-      entries.push({id:f.id,g,bait:bait.id,time:Date.now()});
+      latest={id:f.id,g,bait:bait.id,time:Date.now()};
+      entries.push(latest);
       saved=write(storageKey,JSON.stringify(entries));
       refresh();
       return !saved?'Улов сохранён только до закрытия страницы':
@@ -59,7 +78,10 @@
       pending=choice;
       for(const button of byId('baitList').children) button.setAttribute('aria-pressed',String(button.value===choice.id));
       byId('sample').replaceChildren(picture(choice,true));
-      const list=targets(choice.id);
+      const list=targets(choice.id).filter(f=>f.id!=='gold');
+      byId('goldOdds').textContent=streak>=FishingBait.limit?'Следующая — золотая!':'Золотая рыбка · '+FishingBait.goldChance(choice.id)+'%';
+      byId('goldAdvice').textContent=streak>=FishingBait.limit?'Подойдёт любая наживка.':
+        choice.id==='fly'?'Дима, это лучший шанс!':'Дима, попробуй муху: шанс 10%.';
       byId('targets').textContent=list.slice(0,3).map(f=>f.name).join(', ');
       byId('also').textContent='Реже · '+list.slice(3).map(f=>f.name).join(', ');
     }
@@ -82,11 +104,13 @@
       const body=node('div');
       body.append(node('b',title),node('p',detail),node('small',info));
       if(entry){
-        const button=node('button','Приготовить','cook');
-        button.setAttribute('aria-label','Приготовить: '+title);
+        const gold=f.id==='gold';
+        const button=gold?node('button','Золотая рыбка','gold-button'):node('button','Приготовить','cook');
+        button.setAttribute('aria-label',gold?'Открыть: '+title:'Приготовить: '+title);
         button.addEventListener('click',event=>{
           event.preventDefault(); // Не раскрываем карточку под кухней.
-          cook(entry);
+          if(gold) visit(entry);
+          else cook(entry);
         });
         body.append(button);
       }
@@ -96,7 +120,7 @@
       item.append(summary,zoom,node('strong',f.name),node('p',FishingSpecies.profiles[f.id].note,'description'));
       return item;
     }
-    let cook;
+    let cook,visit;
     function showEntries(allSpecies){
       const list=byId('entries');
       const total=entries.reduce((sum,e)=>sum+e.g,0);
@@ -109,7 +133,8 @@
           const group=entries.filter(e=>e.id===f.id);
           const best=group.reduce((max,e)=>Math.max(max,e.g),0);
           const options=baits.filter(b=>targets(b.id).includes(f)).map(b=>b.name.toLowerCase());
-          const line=row(f,f.name,best?'Поймано '+group.length+' · Рекорд '+weight(best):'Пока нет в улове','Наживка · '+options.join(', '));
+          const hint=f.id==='gold'?'Любая наживка · лучше всего муха и хлеб':'Наживка · '+options.join(', ');
+          const line=row(f,f.name,best?'Поймано '+group.length+' · Рекорд '+weight(best):'Пока нет в улове',hint);
           if(!best) line.classList.add('missing');
           list.append(line);
         }
@@ -130,8 +155,9 @@
         page();
       }
     }
-    function bind(onAttach,onCook){
+    function bind(onAttach,onCook,onVisit){
       cook=onCook;
+      visit=onVisit;
       for(const choice of baits){
         const button=node('button');
         button.value=choice.id;
@@ -153,7 +179,8 @@
       byId('history').addEventListener('click',()=>showEntries(false));
       refresh();
     }
-    return {read,write,bind,weight,add,get bait(){return bait;}};
+    return {read,write,bind,weight,add,countBite,goldEntries,decide,
+      get saved(){return saved;},get latest(){return latest;},get streak(){return streak;},get bait(){return bait;}};
   }
   window.FishingJournal={create};
 })();

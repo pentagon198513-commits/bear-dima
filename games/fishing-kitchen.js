@@ -3,14 +3,130 @@
   const byId=id=>document.getElementById(id);
   const ingredients=['Соль','Паприка','Масло','Лимон','Укроп','Помидоры'];
   const fish=FishingSpecies.fish.filter(f=>!f.junk);
+  const methods={
+    Fry:['Жарить','Жареная рыба','На сковороду'],
+    Soup:['Уха','Уха','В кастрюлю'],
+    Bake:['Запечь','Запечённая рыба','В духовку']
+  };
+  const bookKey='fishingRecipes1';
 
   function create(logbook,play,haptic,muted){
     const dialog=byId('kitchen'), scene=byId('kScene'), vessel=byId('kVessel');
     const tip=byId('kTip'), dish=byId('kDish'), tools=byId('kTools'), next=byId('kNext');
     const sprite=byId('kFish'), speak=byId('kSpeak'), steps=byId('kSteps');
     const award=byId('kAward'), roast=new Image();
-    let step, title, drag, timer, frying, voice;
+    const extra=byId('kExtra'), chef=dialog.querySelector('.k-guide img');
+    let step, title, drag, timer, frying, voice, method, catchId;
     const picks=new Set();
+    const portrait=document.createElement('span'), hat=document.createElement('span');
+    portrait.className='k-portrait';
+    hat.id='kHat';
+    chef.replaceWith(portrait);
+    portrait.append(chef,hat);
+
+    function button(id,text,action){
+      const el=document.createElement('button');
+      el.type='button';
+      el.id=id;
+      el.textContent=text;
+      el.addEventListener('click',action);
+      return el;
+    }
+    // У каждой пары «вид рыбы + способ» одна страница с последним украшением.
+    function load(){
+      try{
+        const rows=JSON.parse(logbook.read(bookKey));
+        if(Array.isArray(rows)) return rows.filter(r=>r && Object.hasOwn(methods,r.method)
+          && r.id!=='gold' && fish.some(f=>f.id===r.id) && Array.isArray(r.items)
+          && r.items.every(i=>Number.isInteger(i) && i>=0 && i<ingredients.length)
+          && Number.isSafeInteger(r.count) && r.count>0);
+      }catch{}
+      return [];
+    }
+    let recipes=load(), saved=true;
+    const hats=['','Зелёный','Синий','Золотой'];
+    function updateHat(){
+      const level=new Set(recipes.map(r=>r.method)).size;
+      hat.hidden=!level;
+      hat.dataset.level=level;
+      hat.textContent='★'.repeat(level);
+      hat.title=hats[level]+' колпак';
+      chef.alt=level?'Мишка-повар. '+hat.title:'Мишка-повар';
+      return level;
+    }
+    function record(){
+      if(saved) recipes=load();
+      const old=updateHat();
+      const row=recipes.find(r=>r.id===catchId && r.method===method);
+      if(row) recipes.splice(recipes.indexOf(row),1);
+      recipes.unshift({id:catchId,method,items:[...picks],count:(row?.count||0)+1});
+      saved=logbook.write(bookKey,JSON.stringify(recipes));
+      const level=updateHat();
+      return level>old?hat.title+'!':'Очень вкусно!';
+    }
+    function book(fromMenu){
+      if(!fromMenu && dialog.open) return;
+      stop();
+      byId('kBook')?.remove();
+      if(saved) recipes=load();
+      const level=updateHat();
+      extra.hidden=false;
+      steps.textContent='Книга блюд';
+      say(!saved?'Книга только до закрытия страницы':level===3?'Все колпаки твои!':'Способов готовки: '+level+' из 3');
+      const list=document.createElement('div');
+      list.id='kRecipes';
+      if(!recipes.length) list.textContent='Угости мишку, и здесь появится первое блюдо!';
+      for(const row of recipes){
+        const line=document.createElement('div'), label=document.createElement('b');
+        const icon=document.createElement('span');
+        icon.className='k-icon '+row.method;
+        label.textContent=methods[row.method][1]+' · '+row.count;
+        line.append(icon,label,fish.find(f=>f.id===row.id).name);
+        if(row.items.length){
+          const detail=document.createElement('small');
+          detail.textContent=row.items.map(i=>ingredients[i]).join(', ');
+          line.append(detail);
+        }
+        list.append(line);
+      }
+      extra.replaceChildren(list);
+      next.hidden=false;
+      next.className='';
+      next.textContent=fromMenu?'К выбору блюда':'К улову';
+      next.disabled=false;
+      step=fromMenu?'menuBook':'book';
+      speak.hidden=muted() || !window.speechSynthesis || !window.SpeechSynthesisUtterance;
+      if(!dialog.open) dialog.showModal();
+      extra.scrollTop=0;
+    }
+    byId('recipeBook')?.addEventListener('click',()=>book(false));
+
+    function menu(){
+      step=0;
+      method=null;
+      extra.hidden=true;
+      updateHat();
+      steps.textContent='Кухня Димы';
+      say('Что приготовим?');
+      vessel.className='board';
+      tools.replaceChildren();
+      for(const [key,[name,,action]] of Object.entries(methods)){
+        const choice=button('k'+key,name,()=>{
+          method=key;
+          byId('kBook').remove();
+          next.hidden=false;
+          stage(1,'Приправь рыбку',action);
+          play('bait');
+        });
+        choice.className='tool';
+        const icon=document.createElement('span');
+        icon.className='k-icon '+key;
+        choice.prepend(icon);
+        tools.append(choice);
+      }
+      next.hidden=true;
+      next.after(button('kBook','Книга блюд',()=>book(true)));
+    }
 
     function silence(){
       if(voice) window.speechSynthesis.cancel();
@@ -35,7 +151,7 @@
       window.speechSynthesis.speak(voice);
     });
     byId('kExit').addEventListener('click',()=>dialog.close());
-    dialog.addEventListener('close',stop);
+    dialog.addEventListener('close',()=>{ if(!dialog.open) stop(); });
     document.addEventListener('visibilitychange',()=>{
       if(document.hidden && dialog.open) silence();
     });
@@ -86,6 +202,7 @@
     // Короткое касание, перетаскивание и клавиатура выбирают продукт только один раз.
     function ingredient(i){
       const button=document.createElement('button');
+      button.id='kTool'+i;
       button.className='tool';
       button.append(art(i),ingredients[i]);
       button.setAttribute('aria-pressed','false');
@@ -94,7 +211,7 @@
         if(!e.isPrimary || e.button!==0) return;
         moved=false;
         button.setPointerCapture(e.pointerId);
-        drag={id:e.pointerId,x:e.clientX,y:e.clientY,icon:art(i,'k-drag')};
+        drag={id:e.pointerId,x:e.clientX,y:e.clientY,icon:art(i,'k-drag'),turns:0};
       });
       button.addEventListener('pointermove',e=>{
         if(drag?.id!==e.pointerId) return;
@@ -103,6 +220,16 @@
         moved=true;
         drag.icon.style.left=e.clientX+'px';
         drag.icon.style.top=e.clientY+'px';
+        // Смена направления над столом встряхивает солонку даже до отпускания.
+        if(i===0){
+          const box=scene.getBoundingClientRect();
+          if(e.clientX<box.left || e.clientX>box.right || e.clientY<box.top || e.clientY>box.bottom) return;
+          const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+          if(Math.hypot(dx,dy)<16) return;
+          if(dx*drag.dx+dy*drag.dy<0 && ++drag.turns>=2 && !picks.has(0)) choose(0,button,true);
+          Object.assign(drag,{dx,dy,x:e.clientX,y:e.clientY});
+          drag.icon.style.rotate=(dx+dy>0?20:-20)+'deg';
+        }
       });
       function end(e){
         if(drag?.id!==e.pointerId) return;
@@ -128,6 +255,8 @@
       return label;
     }
     function stage(n,hint,action){
+      // Не переносим вращение кипящей воды на украшения.
+      if(n===3) for(const animation of dish.getAnimations()) animation.cancel();
       step=n;
       steps.textContent=n<=3?'Шаг '+n+' из 3':'Кухня Димы';
       if(n<=3) for(let j=1;j<=3;j++){
@@ -136,10 +265,13 @@
         steps.append(marker);
       }
       say(hint);
-      next.className=n===1?'cook':'';
+      next.className=n===1 && method==='Fry'?'cook':'';
       next.textContent=action;
       next.disabled=false;
-      vessel.className=n===1?'board':n===2?'pan':'plate';
+      vessel.className=n===1?(method==='Bake'?'tray':'board'):
+        n===2?({Fry:'pan',Soup:'pot',Bake:'oven'})[method]:method==='Soup'?'bowl':'plate';
+      sprite.hidden=n>=2 && method==='Soup';
+      if(n===3) sprite.className='fish-art roasted';
       if(n===1 || n===3){
         dish.replaceChildren();
         const i=n===1?0:3;
@@ -180,13 +312,83 @@
         haptic([22,48,22]);
       },3000);
     }
+    function soup(){
+      stage(2,'Помешай уху три раза','В тарелку');
+      dish.replaceChildren();
+      bubbles();
+      next.disabled=true;
+      let turns=0;
+      const stir=button('kStir','Помешать · 0 / 3',()=>{
+        if(turns>=3) return;
+        stir.textContent='Помешать · '+(++turns)+' / 3';
+        for(const animation of dish.getAnimations()) animation.cancel();
+        dish.animate([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],550);
+        play('nibble');
+        haptic(20);
+        if(turns===3){
+          stir.disabled=true;
+          next.disabled=false;
+          say('Уха готова!');
+        }
+      });
+      tools.replaceChildren(stir);
+    }
+    function bake(){
+      stage(2,'Выставь 180 градусов','Включить духовку');
+      dish.replaceChildren();
+      next.disabled=true;
+      const temp=document.createElement('input'), label=document.createElement('label');
+      temp.type='range';
+      temp.id='kTemp';
+      temp.min=120;
+      temp.max=220;
+      temp.step=20;
+      temp.value=120;
+      const value=document.createElement('span');
+      function adjust(){
+        value.textContent=temp.value+' °C';
+        next.disabled=temp.valueAsNumber!==180;
+      }
+      temp.addEventListener('input',adjust);
+      adjust();
+      label.append(value,temp);
+      tools.replaceChildren(label);
+    }
+    function oven(){
+      next.disabled=true;
+      next.textContent='Запекаем…';
+      say('Рыбка в духовке');
+      play('sizzle');
+      vessel.classList.add('hot');
+      const track=document.createElement('div');
+      track.append(document.createElement('i'));
+      status('180 °C').append(track);
+      timer=setTimeout(()=>{
+        if(!dialog.open) return;
+        vessel.className='tray';
+        sprite.hidden=false;
+        sprite.classList.add('roasted');
+        for(let i=0;i<3;i++) dish.append(particle('steam',36+14*i,19,-i*.6));
+        status('Рыбка запеклась');
+        next.disabled=false;
+        next.textContent='На тарелку';
+        say('Пора украшать!');
+        play('garnish');
+        haptic(25);
+      },3000);
+    }
     next.addEventListener('click',()=>{
       if(next.disabled) return;
+      if(step==='menuBook') return menu();
+      if(step==='book') return dialog.close();
+      if(step===1 && method==='Soup') return soup();
+      if(step===1 && method==='Bake') return bake();
+      if(step===2 && method==='Bake' && !sprite.classList.contains('roasted')) return oven();
       if(step===1){
         stage(2,'Жарим первую сторону','Жарим…');
         bubbles();
         heat(false);
-      }else if(step===2 && !sprite.classList.contains('roasted')){
+      }else if(step===2 && method==='Fry' && !sprite.classList.contains('roasted')){
         sprite.classList.add('turn');
         play('flip');
         haptic(35);
@@ -207,7 +409,9 @@
         haptic([25,40,45]);
       }else if(step===4){
         stage(5,'Спасибо, Дима!','Готово');
-        status('Очень вкусно!');
+        const reward=record();
+        status(reward+(saved?'':' · Только до закрытия страницы'));
+        if(method==='Soup') vessel.className='plate';
         sprite.classList.add('eaten');
         dish.classList.add('eaten');
         award.hidden=false;
@@ -215,12 +419,17 @@
       }else dialog.close();
     });
 
-    return entry=>{
+    return function cook(entry){
+      if(!entry || entry.id==='gold') return;
       const index=fish.findIndex(f=>f.id===entry.id);
       if(index<0 || dialog.open) return;
       stop();
+      catchId=entry.id;
       picks.clear();
       award.hidden=true;
+      sprite.hidden=false;
+      dish.replaceChildren();
+      byId('kBook')?.remove();
       if(!roast.src) roast.src='kitchen/roast.webp';
       title=fish[index].name+' · '+logbook.weight(entry.g);
       sprite.setAttribute('aria-label',title);
@@ -228,7 +437,7 @@
       sprite.style.backgroundPosition=index%4*100/3+'% '+Math.floor(index/4)*100/3+'%';
       dish.className='';
       speak.hidden=muted() || !window.speechSynthesis || !window.SpeechSynthesisUtterance;
-      stage(1,'Приправь рыбку','На сковороду');
+      menu();
       dialog.showModal();
       play('bait');
     };
