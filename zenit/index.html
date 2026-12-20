@@ -1,0 +1,25 @@
+<!doctype html><html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#061128"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>Зенит — сканер неба</title><link rel="icon" href="logo.svg"><link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="style.css?v=4.0">
+</head><body>
+<video disablepictureinpicture id="video" playsinline muted autoplay></video>
+<canvas id="sky" aria-label="Интерактивная карта неба. Ведите пальцем, чтобы повернуть карту. Нажмите на звезду для выбора."></canvas>
+<header><div class="brand"><img src="logo.svg" alt="">Зенит</div>
+<button id="place" class="glass" aria-label="Место наблюдения"><i data-i="pin"></i><span id="city">Геопозиция</span><time id="clock"></time></button>
+<button id="help" class="glass round" aria-label="Как пользоваться">?</button><button id="prefs" class="glass round" aria-label="Настройки и помощь"><i data-i="prefs"></i></button></header>
+<div id="bearing"><div id="heading"></div><canvas id="tape"></canvas></div>
+<aside id="tools"><button id="lines" class="glass round" aria-label="Линии созвездий" title="Линии созвездий" aria-pressed="true"><i data-i="lines"></i></button>
+<div class="glass group"><button id="plus" aria-label="Приблизить"><i data-i="plus"></i></button><button id="scale" title="Сбросить масштаб" aria-label="Сбросить масштаб до 1×">1×</button><button id="minus" aria-label="Отдалить"><i data-i="minus"></i></button></div>
+<button id="center" class="glass round" aria-label="Вернуться к объекту" title="Вернуться к объекту"><i data-i="aim"></i></button></aside>
+<div id="toast" role="status" hidden></div>
+<div id="bottom">
+<div id="guidance" hidden></div><button id="motion" class="primary" hidden>Включить наведение</button><button id="fixCompass" class="glass action" hidden>Выбрать ориентир</button>
+ <div id="objectBox" class="glass" hidden>
+<button id="card" hidden><span class="orb" id="objectIcon"></span><span class="what"><strong id="name"></strong><small id="type"></small></span><span class="numbers"><span id="height"></span><small id="azimuth"></small></span><i data-i="next"></i></button>
+<button id="findSky" class="action" hidden>Найти в небе</button></div>
+ <nav class="glass"><button id="map" aria-pressed="true"><i data-i="map"></i>Карта</button><button id="planetList"><i data-i="planet"></i>Планеты</button><button id="camera"><i data-i="camera"></i><span>Камера</span></button><button id="search"><i data-i="search"></i>Поиск</button></nav>
+</div>
+<dialog id="modal"><div class="title"><h2 id="title"></h2><button id="close" class="round" aria-label="Закрыть"><i data-i="close"></i></button></div><div id="content"></div></dialog>
+<script src="astro.js"></script><script src="field.js"></script><script src="catalog.js"></script><script src="sky.js?v=4.0"></script><script src="star-info.js"></script><script src="app.js?v=4.0"></script><script src="objects.js?v=4.0"></script>
+</body></html>
