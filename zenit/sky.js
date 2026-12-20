@@ -21,8 +21,19 @@ const areas=catalog.groups.map(([code,name,x,y])=>({name,code,v:equ(x,y)})),grou
 const traces=catalog.lines.map(line=>line.map(([x,y])=>({v:equ(x,y)})));
 const starColor=b=>b<0?'#a0caff':b<.35?'#c3dfff':b<.7?'#fff5db':b<1.2?'#ffcd90':'#ffaf77';
 const stars=catalog.stars.map(([id,x,y,m,b,ru,code,symbol,en])=>({id,x,y,m,ru,name:ru||(symbol&&code?symbol+' '+code:'HIP '+id),code,en,symbol,v:equ(x,y),color:starColor(b),kind:'Звезда'}));
-for(const s of stars)s.code=A.Constellation(wrap(s.x)/15,s.y).symbol;
-const dust=catalog.faint.map(([x,y,m])=>({v:equ(x,y),m}));
+for(const s of stars){
+ s.code=A.Constellation(wrap(s.x)/15,s.y).symbol;
+ // Distinguish υ³ Eri (Beemim) from υ⁴ Eri in the source catalogue.
+ if(s.id===20535)s.symbol='υ³';
+ if(s.id===20042){s.symbol='υ⁴';s.ru=s.en='';s.name='υ⁴ Eri'}
+}
+const dust=catalog.faint.flatMap(([x,y,m],i)=>{
+ const row=faintIndex.length===catalog.faint.length?faintIndex[i]:null;if(!row)return [];
+ const [id,code,b,...info]=row;
+ if(info.length)starInfo[id]=info;
+ return [{id,name:'HIP '+id,x,y,m,b,code,v:equ(x,y),color:starColor(b),kind:'Звезда',dim:true}]
+});
+faintIndex.length=0;catalog.faint.length=0;
 const planets=[['Moon','Луна','#fff6cf'],['Mercury','Меркурий','#c8bcaf'],['Venus','Венера','#ffe7b0'],['Mars','Марс','#ff9465'],['Jupiter','Юпитер','#ffd499'],['Saturn','Сатурн','#eec990'],['Uranus','Уран','#a3e6ee'],['Neptune','Нептун','#719aff'],['Sun','Солнце','#ffdd78']].map(([key,name,color])=>({key,name,color,kind:key==='Moon'?'Спутник Земли':key==='Sun'?'Звезда':'Планета'}));
 const objects=[...planets,...stars],tau=stars.find(s=>s.id===8102),sun=planets.at(-1),allFixed=[...stars,...areas,...traces.flat(),...dust];
 let w,h,dpr,f,cx,cy,F,U,R,hits=[],frame=0;
@@ -141,14 +152,18 @@ function render(){
  $('bearing').hidden=hiddenSky;
  if(hiddenSky){
   S.near=null; S.centered=false;
-  for(const o of objects)o.visible=false;
+  for(const o of objects)o.visible=false;if(S.target?.dim)S.target.visible=false;
   if($('alignBox')||S.mode==='relative'||S.mode==='motion'||S.mode==='blocked')targetRing(cx,cy,17,'#86f5d6');
   display();return
  }
  let below=!S.live&&S.alt<0;
  if(!S.live){
  ctx.fillStyle='#cbdfff';ctx.globalAlpha=.39;
- for(let o of dust)if((below||o.alt>0)&&project(o))ctx.fillRect(o.sx,o.sy,Math.min(1.6,S.zoom)*.93,Math.min(1.6,S.zoom)*.93);
+ const px=clamp(S.zoom,.9,2.4);
+ for(let o of dust){
+  o.visible=(below||o.alt>=0)&&project(o);
+  if(o.visible)ctx.fillRect(o.sx-px/2,o.sy-px/2,px,px)
+ }
  ctx.globalAlpha=1;
  }
  if(S.lines){
@@ -164,6 +179,7 @@ function render(){
   const o=objects[i];o.visible=(below||o.alt>=0)&&(!S.live||o.m<limit||o.key||o===S.target)&&project(o);
   if(o.visible)drawPoint(o)
  }
+ if(S.target?.dim){const o=S.target;o.visible=(below||o.alt>=0)&&project(o);if(o.visible)drawPoint(o)}
  labels();compassTape();
  if(S.live){
   targetRing(cx,cy,14,'#ffffffbb');

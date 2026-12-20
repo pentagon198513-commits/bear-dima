@@ -113,3 +113,72 @@ dialog::backdrop{background:#010719bd;backdrop-filter:none;-webkit-backdrop-filt
 .credit{display:block;line-height:1.4;font-size:12px;margin:6px 0;color:#a8bed6}
 #coordinates p{margin:0;font-size:14px}
 @media(max-width:390px){.cityChip{padding:5px 8px;font-size:13px}.geoSummary>div{align-items:flex-start;flex-direction:column}}
+/* Карточки справочника */
+.title{gap:6px;padding:12px 16px 8px;min-height:64px}
+#title{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.12}
+#return,#bookmark,#close{flex:0 0 42px;min-height:42px;width:42px}
+#return,#bookmark{font:30px/1 Arial;color:#cff0fc}
+#return{font-size:36px;margin-left:-9px}
+#bookmark[aria-pressed=true]{color:#ffdc94}
+.heroCard{display:flex;align-items:center;gap:12px;padding:16px 12px;border:1px solid #8fc4ff22;border-radius:20px;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 14% 25%,#22507466,transparent 58%),linear-gradient(130deg,#142740,#101f39);color:#bfdaef;font-size:14px;line-height:1.36}
+.heroCard .kind{color:#c7d7e9;font-size:14px}
+.heroCard strong{display:block;color:white;font-size:clamp(18px,5.3vw,23px);font-weight:620;letter-spacing:-.4px;margin:2px 0}
+.heroCard .orb,.moonPhase{width:63px;height:63px;flex-shrink:0;margin:0 13px}
+.heroCard .orb:not(.planet){width:34px;height:34px;margin:0 27.5px;box-shadow:0 0 12px 3px var(--tone),0 0 36px 9px var(--tone);background:radial-gradient(#fff 25%,var(--tone))}
+.heroCard .orb:not(.planet):after{content:'';position:absolute;inset:-26px;background:linear-gradient(90deg,transparent,#fff,transparent) center/100% 1px no-repeat,linear-gradient(transparent,#fff,transparent) center/1px 100% no-repeat}
+.heroCard .Jupiter,.planetScale .Jupiter{background:radial-gradient(ellipse 20% 9% at 57% 63%,#b6572a 50%,transparent 73%),repeating-linear-gradient(169deg,#c7a682 0%,#edcca8 6%,#ffe4be 13%,#9f593b 19%,#cd8761 23%,#ebcca6 28%)}
+.heroCard .Saturn,.planetScale .Saturn{background:linear-gradient(163deg,#a38960,#f0d7a3 29%,#b99662 50%,#dfc493 57%,#ac865b 69%,#f0d5ac)}
+.planet.Sun{background:radial-gradient(circle at 35% 33%,#fff5b4,#ffc44d 54%,#ed7e29);box-shadow:0 0 20px #ffa73177}
+.planet.Mercury{background:radial-gradient(circle at 60% 38%,#87766a 8%,transparent 10%),radial-gradient(circle at 34% 64%,#82776f 15%,transparent 18%),linear-gradient(145deg,#e1cec1,#746c65)}
+.planet.Uranus{background:linear-gradient(115deg,#81ccdd,#c0efeb,#76c3d6)}
+.skyStatus{color:#94f3d9;margin-top:12px;font-size:15px;line-height:1.36;font-weight:550}
+.caution{color:#ffd39e}
+.where{width:100%;justify-content:space-between;font-size:14px;text-align:left;color:#b9c9de;min-height:38px;line-height:1.3;padding:3px 0}
+.where span{color:var(--a);flex-shrink:0}
+.astroActions{position:static;padding:0}
+.astroActions button{font-size:15px;margin-top:3px;flex:1}
+.infoTabs{position:sticky;z-index:1;top:61px;display:flex;justify-content:space-between;align-items:stretch;padding:9px 0 0;background:#0c1a30;box-shadow:inset 0 -1px #b4cfea2e}
+.infoTabs button{flex:1;padding:3px 0;white-space:nowrap;font-size:15px;margin:0;border-bottom:2px solid transparent;color:#b3c4db}
+.infoTabs [aria-pressed=true]{color:var(--a);border-bottom-color:var(--a);font-weight:600}
+.infoTabs button:nth-child(2){flex:1.17}
+#objectPage,#content .credit,.astroLine b{user-select:text;-webkit-user-select:text}
+#savedNote:not(:empty){display:block;color:var(--a);margin:12px 0}
+#objectPage .intro{font-size:17px;color:#eef6ff;line-height:1.48;margin:16px 0}
+.story{margin:18px 0}
+.story strong{font-size:16px;color:#a8ede1;font-weight:600}
+.story p{font-size:16px;margin:5px 0 0}
+.credit a{display:inline-block;padding:8px 8px 4px 0;font-size:13px}
+.scaleDiagram{background:#071529;border:1px solid #accfff1a;border-radius:18px;padding:12px}
+.scaleDiagram>div{display:grid;grid-template-columns:1fr 1fr;text-align:center;align-items:end}
+.scaleDiagram p{margin:9px 0 0;text-align:center;font-size:14px}
+.scaleDiagram b{color:#dcfff8;white-space:nowrap}
+.planetScale{height:92px;display:grid;place-items:center}
+.planetScale span{display:block;position:relative;aspect-ratio:1;border-radius:50%}
+.planetScale .earth{background:radial-gradient(ellipse at 38% 30%,#72ba9d 0 11%,transparent 12%),radial-gradient(ellipse at 58% 64%,#7ba789 0 16%,transparent 17%),linear-gradient(135deg,#82d9fe,#3487d2 52%,#214169);box-shadow:inset -3px -3px 8px #08163870}
+.neighbors{margin-top:12px}
+.neighbors>div{display:flex;flex-wrap:wrap;gap:4px}
+.neighbors button{background:#203652;color:#e3fcff;font-size:14px;border-radius:14px;padding:5px 9px;min-height:39px;margin-top:5px}
+.trackChart{touch-action:pan-y;cursor:crosshair}
+.groupIcon{font-size:27px;color:var(--a);padding:0 7px}
+.tabs button{padding:3px 5px;font-size:14px;min-height:43px;white-space:nowrap}
+#results{color:#c9d8e8;line-height:1.4}
+#results .result{line-height:1.15}
+#objectPage .best{margin-top:16px}
+#content .credit{line-height:1.35}
+@media(max-width:370px){
+ #content{padding:4px 14px 18px}.title{padding-left:14px;padding-right:11px}
+ .tabs button{font-size:13px;padding:2px 3px}
+ .infoTabs button{font-size:14px}
+ .heroCard .orb,.moonPhase{width:51px;height:51px;margin:0 8px}
+ .heroCard .orb:not(.planet){width:30px;height:30px;margin:0 18.5px}
+ .where{font-size:13px}.astroActions button{font-size:14px}
+ .heroCard .kind,.heroCard{font-size:13px}
+ #title{font-size:20px}
+}
+@media(max-height:500px){.infoTabs{position:static}}
+.infoTabs{gap:8px;top:61px}
+@media(max-width:355px){
+ .infoTabs button{font-size:13px}.infoTabs button:last-child{flex:.75}
+ .where{font-size:12px}.heroCard{gap:9px;padding:13px 10px}
+ #city{max-width:95px}.brand{font-size:0;gap:0}
+}

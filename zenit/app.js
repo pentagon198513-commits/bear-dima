@@ -12,7 +12,9 @@ const paths={
 };
 for(let i of document.querySelectorAll('i[data-i]'))i.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[i.dataset.i]+'"/></svg>';
 const modal=$('modal'),content=$('content'),V=$('video');
-function panel(t,html){cancelLocation?.();$('toast').hidden=true;$('title').textContent=t;content.innerHTML=html;if(!modal.open)modal.showModal();modal.scrollTop=0}
+function panel(t,html,back=null){cancelLocation?.();
+ $('return').hidden=!back;$('return').onclick=back;$('bookmark').hidden=true;$('bookmark').onclick=null;
+ $('toast').hidden=true;$('title').textContent=t;content.innerHTML=html;if(!modal.open)modal.showModal();modal.scrollTop=0}
 $('close').onclick=()=>modal.close();
 modal.onclick=e=>{if(e.target===modal){let r=modal.getBoundingClientRect();if(e.clientY<r.top||e.clientX<r.left||e.clientY>r.bottom||e.clientX>r.right)modal.close()}};
 let timer;
@@ -46,7 +48,7 @@ function display(){
   else hint='Наведите прицел на светящуюся точку';
   if(S.mode==='ready'&&S.alt>=-5&&S.accuracy>25&&!S.manual)hint='Компас неточен. Отойдите от металла и настройте его по знакомой звезде.';
  }else if(o&&o.alt<0)hint='Сейчас под горизонтом';
- else if(!S.explored)hint='Нажмите звезду или планету, чтобы узнать о ней. Для увеличения разведите два пальца.';
+ else if(!S.explored)hint='Коснитесь точки или названия созвездия. Для увеличения разведите два пальца.';
  else if(!o)hint='Коснитесь точки, чтобы узнать об объекте';
  $('guidance').hidden=!hint;$('guidance').textContent=hint;
  $('lines').setAttribute('aria-pressed',S.lines);
@@ -59,7 +61,7 @@ $('findSky').onclick=()=>{
  S.target=null;S.chosen=false;S.lock=false;S.near=null;invalidate()
 };
 function help(){
- panel('Как пользоваться','<ol id="helpSteps"><li><b>Где вы?</b> Нажмите на значок метки вверху, затем «Определить моё место». Дождитесь координат или выберите город вручную. Нажмите «К карте».</li><li><b>Что над вами?</b> Нажмите «Камера», выберите «Осмотреть небо». Запустите камеру. Нажмите «Включить наведение» и разрешите движение.</li><li><b>Наведите прицел.</b> Подержите телефон экраном вверх, затем поднимите к небу. Наведите центр экрана на яркую точку. Внизу появится название ближайшего объекта.</li><li><b>Как найти Тау Кита?</b> Нажмите «Поиск», выберите звезду и нажмите «Найти в небе». Поверните телефон по стрелке. Если объект под горизонтом, увидеть его сейчас нельзя.</li><li><b>Масштаб.</b> Разведите или сведите два пальца на небе. Справа есть «+» и «−». Нажмите число между ними, чтобы вернуть 1×.</li><li><b>Если подписи смещены.</b> В камере нажмите прицел справа. Выберите знакомую звезду или Луну, наведите на неё центр экрана и нажмите «Совместить».</li></ol><p class="note">Зенит показывает расчётные положения. Облака, здания и засветку он не видит. Не направляйте камеру на Солнце.</p><button class="primary" id="understood">Понятно</button>');
+ panel('Как пользоваться','<ol id="helpSteps"><li><b>Где вы?</b> Нажмите на значок метки вверху, затем «Определить моё место». Дождитесь координат или выберите город вручную. Нажмите «К карте».</li><li><b>Что над вами?</b> Нажмите «Камера», выберите «Осмотреть небо». Запустите камеру. Нажмите «Включить наведение» и разрешите движение.</li><li><b>Наведите прицел.</b> Подержите телефон экраном вверх, затем поднимите к небу. Наведите центр экрана на яркую точку. Внизу появится название ближайшего объекта.</li><li><b>Как найти Тау Кита?</b> Нажмите «Поиск», выберите звезду и нажмите «Найти в небе». Поверните телефон по стрелке. Если объект под горизонтом, увидеть его сейчас нельзя.</li><li><b>Открыть справочник.</b> Коснитесь точки на карте. Нажмите «Наблюдение» для прогноза или «Данные» для чисел. Нажмите ☆, чтобы вернуться к объекту через «Поиск → Избранное».</li><li><b>Масштаб.</b> Разведите или сведите два пальца на небе. Справа есть «+» и «−». Нажмите число между ними, чтобы вернуть 1×.</li><li><b>Если подписи смещены.</b> В камере нажмите прицел справа. Выберите знакомую звезду или Луну, наведите на неё центр экрана и нажмите «Совместить».</li></ol><p class="note">Зенит показывает расчётные положения. Облака, здания и засветку он не видит. Не направляйте камеру на Солнце.</p><button class="primary" id="understood">Понятно</button>');
  $('understood').onclick=()=>modal.close()
 }
 $('help').onclick=help;
@@ -72,45 +74,64 @@ function choose(o){
 function row(k,v){return '<div class="row"><span>'+k+'</span><b>'+v+'</b></div>'}
 $('card').onclick=()=>{if(!S.target&&S.live&&S.near)choose(S.near);details()};
 function norm(t){return String(t).toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-я0-9α-ω]+/gi,'')}
-function search(calibrate=false){
- panel(calibrate?'Выберите ориентир':'Поиск по небу',(calibrate?'<p>Выберите Луну или звезду, которую вы уверенно видите. Сейчас показаны только объекты над горизонтом.</p>':'')+'<input id="query" type="search" autocomplete="off" placeholder="Тау Кита, Юпитер, HIP 8102…" aria-label="Найти объект"><div class="tabs"><button class="on">Все</button><button>Планеты</button><button>Звёзды</button></div><div id="results"></div>');
- let tab=0;
+function search(calibrate=false,restore=null){
+ refresh();
+ panel(calibrate?'Выберите ориентир':'Поиск по небу',(calibrate?'<p>Выберите Луну или звезду, которую вы уверенно видите. Сейчас показаны только объекты над горизонтом.</p>':'')+'<input id="query" type="search" autocomplete="off" placeholder="Имя, созвездие, HIP или HD…" aria-label="Найти объект"><div class="tabs"><button class="on">Все</button><button>Планеты</button><button>Звёзды</button>'+(calibrate?'':'<button>Избранное</button>')+'</div><div id="results"></div>');
+ let tab=restore?.tab||0;
+ $('query').value=restore?.q||'';
  function fill(){
   const q=norm($('query').value),parent=$('results');
-  let list=tab===1?planets.filter(o=>o.kind==='Планета'):tab===2?[tau,...stars.filter(o=>o!==tau)]:[tau,...planets,...stars.filter(o=>o!==tau)];
-  if(q)list=list.filter(o=>[o.name,o.en||'',o.id?'hip'+o.id:'',o.key||'',groupName[o.code]||''].some(s=>norm(s).includes(q))).sort((a,b)=>Number(norm(b.name).startsWith(q))-Number(norm(a.name).startsWith(q)));
-  else if(tab!==1) list=list.filter(o=>o.key||o.ru).sort((a,b)=>a===tau?-1:b===tau?1:Number(b.alt>=0)-Number(a.alt>=0));
+  let list=tab===3?favorites.map(id=>lookup.get(id)).filter(Boolean):tab===1?planets.filter(o=>o.kind==='Планета'):tab===2?allStars:[...planets,...allStars];
+  if(restore?.code)list=list.filter(o=>o.code===restore.code);
+  else if(q){
+   const exact=[],prefix=[],rest=[];
+   for(const o of list){
+    if(!searchKey(o).includes(q))continue;
+    const name=norm(o.name);
+    if(name===q||'hip'+o.id===q||'hd'+starInfo[o.id]?.[2]===q)exact.push(o);
+    else if(name.startsWith(q))prefix.push(o);
+    else rest.push(o)
+   }
+   list=exact.concat(prefix,rest);
+  }else if(tab!==1&&tab!==3){
+   const named=list.filter(o=>o.key||o.ru).sort((a,b)=>a===tau?-1:b===tau?1:Number(b.alt>=0)-Number(a.alt>=0));
+   list=named.concat(allStars.filter(o=>!o.ru))
+  }
+  if(!calibrate&&q&&tab===0){
+   const groups=areas.filter((a,i)=>areas.findIndex(v=>v.code===a.code)===i&&(norm(a.name).includes(q)||norm(a.code)===q));
+   if(groups.length<=5)list=[...groups,...list]
+  }
   if(calibrate){
     list=list.filter(o=>o.alt>=0&&o!==sun);
     if(!q)list.sort((a,b)=>a.m-b.m)
   }
   parent.replaceChildren();let page=0;
-  function more(){
-   const count=page+45;
+  if(!list.length&&tab===3)parent.textContent=q?'Совпадений в избранном нет.':'Нажмите звёздочку вверху карточки, чтобы сохранить объект здесь.';
+  function more(n=45){
+   const count=page+n;
    for(let o of list.slice(page,count)){
     let btn=document.createElement('button');btn.className='result';
-    btn.innerHTML='<span class="'+orb(o)+'" style="--tone:'+o.color+'"></span><span class="what"><strong>'+o.name+'</strong><small>'+subtitle(o)+'</small></span><span class="numbers">'+(o.alt<0?'Под горизонтом':degrees(o.alt)+' · '+compass(o.az))+'</span>';
+    const area=!o.id&&!o.key;
+    btn.innerHTML=area?'<span class="groupIcon">✧</span><span class="what"><strong>'+o.name+'</strong><small>Созвездие · открыть звёзды</small></span>›':choiceMarkup(o);
     btn.onclick=()=>{
      if(calibrate){alignWith(o);return}
-     if(S.live&&(o.alt<0||o===sun)){
-      panel(o.name,'<p>'+(o===sun?'Не направляйте камеру на Солнце.':'Объект сейчас под горизонтом.')+' Чтобы посмотреть положение на карте, камера будет отключена.</p><button id="showOnMap" class="primary">Открыть на карте</button><button class="secondary" id="keepLive">Продолжить поиск</button>');
-      $('showOnMap').onclick=()=>{stopCamera();choose(o)};$('keepLive').onclick=()=>search();return
-     }
-     choose(o);details()
+     const prev={tab,q:$('query').value,scroll:parent.scrollTop,page};
+     const back=()=>search(false,prev);
+     if(area){constellationPanel(o.code,back);return}
+     if(!S.live)choose(o);
+     details(o,back)
     };parent.append(btn)
    }
    page=count;
    if(page<list.length){const next=document.createElement('button');next.className='secondary';next.textContent='Показать ещё';next.onclick=()=>{next.remove();more()};parent.append(next)}
   }
-  more();parent.scrollTop=0
+  more(restore?.page||45);parent.scrollTop=restore?.scroll||0;restore=null
  }
  const tabs=[...document.querySelectorAll('.tabs button')];tabs.forEach((b,i)=>b.onclick=()=>{tab=i;tabs.forEach(x=>x.classList.toggle('on',x===b));fill()});
+ tabs.forEach((b,i)=>b.classList.toggle('on',i===tab));
  $('query').oninput=fill;fill()
 }
 $('search').onclick=()=>search();
-function setLocation(loc){
- S.loc=loc;save('loc',loc);refresh();if(S.live){yaw=null;S.flatDone=S.manual=S.relative=false;if(!['motion','blocked'].includes(S.mode))S.mode='waiting';S.fix=S.tilt=0;S.start=performance.now();lastEvent=0}
-}
 let cancelLocation=null,placeIndex=null;
 const validPoint=(lat,lon)=>Number.isFinite(lat)&&Number.isFinite(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180;
 const placeText=(l=S.loc)=>l.lat.toFixed(4)+'°, '+l.lon.toFixed(4)+'°';
@@ -228,13 +249,13 @@ modal.addEventListener('close',()=>{if(!modal.open)cancelLocation?.()});
 function placeBlock(){
  return '<div class="geoSummary"><div><strong>'+S.loc.label+'</strong><span>'+placeText()+'</span></div><small>'+locationNote()+'</small><small id="nearCity"></small></div>'
 }
-function locationPanel(back=null,updated=false){
+function locationPanel(back=null,updated=false,returnLabel="Вернуться к камере"){
  if(typeof back!=='function')back=null;
  panel('Место наблюдения',placeBlock()+
  '<p class="note" role="status" id="gpsNote" data-state="'+(updated?'ok':'')+'">'+(updated?'✓ Место обновлено. Карта пересчитана.':'Координаты обрабатываются на этом устройстве.')+'</p>'+
  '<button class="'+(updated?'secondary':'primary')+'" id="gps">Определить моё место</button>'+
  '<div id="geoCopy" hidden>'+copyButtons()+'</div>'+
- '<button id="placeDone" class="'+(updated?'primary':'secondary')+'">'+(back?'Вернуться к камере':'К карте')+'</button>'+
+ '<button id="placeDone" class="'+(updated?'primary':'secondary')+'">'+(back?returnLabel:'К карте')+'</button>'+
  '<label class="placeLabel" for="placeQuery">Или выберите город</label><input id="placeQuery" type="search" placeholder="Название города" autocomplete="off"><div id="placeResults"></div>'+
  '<details><summary>Ввести координаты вручную</summary><form id="coordinates"><label>Широта<input required id="lat" placeholder="55.4422" inputmode="text"></label><label>Долгота<input required id="lon" placeholder="37.7537" inputmode="text"></label><p class="note" id="manualNote">Для южной широты и западной долготы поставьте минус.</p><button class="secondary">Применить координаты</button></form></details>'+
  '<small class="credit">Города · <a target="_blank" rel="noopener" href="https://www.geonames.org/">GeoNames</a> · <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · выборка, русские названия и округлённые координаты.</small>');
@@ -283,8 +304,8 @@ function preferences(){
  panel('Настройки','<label class="row">Линии созвездий<input type="checkbox" id="showLines" '+(S.lines?'checked':'')+'></label><label class="row">Подписи на небе<input type="checkbox" id="showNames" '+(S.labels?'checked':'')+'></label><button class="row" id="setLocation">Место наблюдения <output>'+S.loc.label+'</output></button>'+
  '<label class="pair" for="fov">Угол обзора камеры <output id="fovText">'+degrees(S.fov)+'</output></label><input id="fov" type="range" min="38" max="112" value="'+S.fov+'"><p class="note">Угол по длинной стороне кадра. Если центр совпадает, а по краям метки расходятся, подстройте этот ползунок.</p>'+
  (S.live?'<button class="primary" id="adjust">Калибровка по объекту</button><button class="secondary" id="reset">Сбросить поправки</button>':'')+
- '<details><summary>Как пользоваться</summary><p>Ведите пальцем по небу, чтобы повернуть карту. Сведите или разведите два пальца для изменения масштаба. Нажмите на звезду, затем на карточку снизу, чтобы узнать подробности.</p><p>В режиме камеры держите телефон вертикально. Выберите объект в поиске и поверните телефон в направлении зелёной стрелки. Нажмите «Карта», чтобы остановить камеру.</p><p>Подписи вычисляются по месту, времени и датчикам телефона. Камера не анализирует звёзды на снимке. Изображение остаётся на телефоне. Не направляйте камеру на Солнце.</p></details>'+
- '<details><summary>Данные и расчёты</summary><p>5 044 звезды до 6-й величины для выбора, 88 созвездий. Более слабые звёзды показаны фоном. Пейзаж условный. Время на часах соответствует часовому поясу устройства.</p><p>Каталог Hipparcos, <a href="catalog-license.txt" target="_blank">D3-Celestial</a>, <a href="astro.js" target="_blank">Astronomy Engine</a>, <a href="magnetic-license.txt" target="_blank">Geomagnetism</a>. Точность компаса зависит от устройства и окружения.</p></details>');
+ '<details><summary>Как пользоваться</summary><p>Ведите пальцем по небу, чтобы повернуть карту. Сведите или разведите два пальца для изменения масштаба. Коснитесь точки для подробностей. Вкладка «Наблюдение» покажет график на сутки. Звёздочка сохраняет объект в разделе «Поиск → Избранное».</p><p>В режиме камеры держите телефон вертикально. Выберите объект в поиске и поверните телефон в направлении зелёной стрелки. Нажмите «Карта», чтобы остановить камеру.</p><p>Подписи вычисляются по месту, времени и датчикам телефона. Камера не анализирует звёзды на снимке. Изображение остаётся на телефоне. Не направляйте камеру на Солнце.</p></details>'+
+ '<details><summary>Данные и расчёты</summary><p>На карте '+allStars.length.toLocaleString('ru-RU')+' звёзд до 7,5-й звёздной величины и 88 созвездий. Слабые звёзды доступны для выбора на карте, часть из них без оптики не видна. Пейзаж условный. Время на часах соответствует часовому поясу устройства.</p><p>Каталоги Hipparcos и <a href="https://github.com/astronexus/HYG-Database/tree/main/hyg" rel="noopener" target="_blank">HYG 4.1</a> (Дэвид Нэш, выборка и пересчёт, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>), <a href="catalog-license.txt" target="_blank">D3-Celestial</a>, <a href="astro.js" target="_blank">Astronomy Engine</a>, <a href="magnetic-license.txt" target="_blank">Geomagnetism</a>. Точность компаса зависит от устройства и окружения.</p></details>');
  $('setLocation').onclick=locationPanel;$('showNames').onchange=()=>toggle('labels');$('showLines').onchange=()=>toggle('lines');
  $('fov').oninput=e=>{S.fov=+e.target.value;save('fov',S.fov);$('fovText').textContent=degrees(S.fov);invalidate()};
  if(S.live){$('adjust').onclick=startAlign;$('reset').onclick=()=>{S.fix=S.tilt=0;yaw=null;S.relative=S.manual=S.flatDone=false;if(!['motion','blocked'].includes(S.mode))S.mode='waiting';S.start=performance.now();S.fov=68;save('fov',68);modal.close();toast('Держите телефон горизонтально экраном вверх')}}
@@ -388,10 +409,22 @@ sky.onwheel=e=>{e.preventDefault();setZoom(currentZoom()*Math.exp(-e.deltaY*.001
 function pick(x,y){
  if($('alignBox')||(S.live&&S.mode!=='ready'))return;
  S.explored=true;
- let o=hits.find(v=>x>=v.l&&x<=v.l+v.len&&Math.abs(v.b-y)<12)?.o;
- if(o?.v&&!o.id){S.lock=false;S.target=null;if(!S.live){S.az=o.az;S.alt=Math.max(0,o.alt)}toast('Созвездие '+o.name);invalidate();return}
- if(!o){let best=22;for(let v of objects)if(v.visible){let d=hypot(v.sx-x,v.sy-y)+Math.max(0,v.m-1)*1.6;if(d<best){best=d;o=v}}}
- if(o){if(S.live&&o===sun)return;choose(o);details()}else{S.target=null;S.lock=false;invalidate()}
+ const tapped=hits.find(v=>x>=v.l&&x<=v.l+v.len&&Math.abs(v.b-y)<12)?.o;
+ const options=[];
+ function scan(items){
+  for(const v of items)if(v.visible){
+   const d=hypot(v.sx-x,v.sy-y);
+   if(d<=(v.dim?10:22))options.push({o:v,d,score:d<=3?d:d+(v.dim?7:Math.max(0,v.m-1)*.65)})
+  }
+ }
+ scan(objects);if(!S.live)scan(dust);
+ options.sort((a,b)=>a.score-b.score);
+ const hit=options[0],o=hit?.d<=3?hit.o:tapped||hit?.o;
+ if(o?.v&&!o.id){constellationPanel(o.code);return}
+ if(o){
+  if(!(S.live&&o===sun))choose(o);
+  details(o,null,0,options.filter(v=>v.o!==o&&v.d<14).map(v=>v.o).slice(0,4))
+ }else{S.target=null;S.lock=false;invalidate()}
 };
 
 let stream=null,yaw=null,startId=0,lastEvent=0,absoluteSeen=false,lastPaint=0,flatSince=0;
@@ -456,7 +489,7 @@ function copyButtons(){
  return '<button class="secondary" id="copySite">Скопировать ссылку для Safari</button><input id="copyBox" hidden readonly aria-label="Адрес приложения" value="'+siteAddress+'">'
 }
 function cameraError(title,text){
- stopCamera();panel(title,'<p>'+text+'</p><p>Если открыли из ChatGPT, скопируйте ссылку. Откройте Safari, вставьте адрес и войдите в свой аккаунт. Разрешите сайту доступ к камере.</p>'+copyButtons()+'<button class="primary" id="retry">Повторить запуск</button><button class="secondary" id="noVideo">Наведение без камеры</button><button class="secondary" id="stay">Остаться на карте</button>');
+ stopCamera();panel(title,'<p>'+text+'</p><p>Если открыли из ChatGPT, скопируйте ссылку. Откройте Safari, вставьте адрес и откройте сайт. Разрешите сайту доступ к камере.</p>'+copyButtons()+'<button class="primary" id="retry">Повторить запуск</button><button class="secondary" id="noVideo">Наведение без камеры</button><button class="secondary" id="stay">Остаться на карте</button>');
  connectCopy();
  $('retry').onclick=()=>setup();$('stay').onclick=()=>modal.close();
  $('noVideo').onclick=()=>beginCompassView(S.chosen?S.target:null)
