@@ -184,7 +184,8 @@ for(const frameMs of [1000,100,1000/60]){
 }
 
 // Проверяем обычное удержание с задержкой реакции в четверть секунды.
-for(let i=0;i<16;i++){
+for(let i=0;i<species.fish.length;i++){
+  if(species.fish[i].junk) continue;
   const down=()=>fishing.elements.get('actionBtn').listeners.touchstart({preventDefault(){}});
   const up=()=>fishing.elements.get('actionBtn').listeners.touchend({preventDefault(){}});
   fishing.api.prepare(i); fishing.api.hookIt();
@@ -201,6 +202,33 @@ for(let i=0;i<16;i++){
   assert.equal(fishing.api.phase(),'pulling',JSON.stringify(fishing.api.stats()));
   assert.equal(fishing.elements.get('shore').hidden,true);
 }
+// Одним касанием подсекаем и тянем. До рывка успеваем отпустить палец.
+fishing.api.prepare(4);
+fishing.step(5100);
+const button=fishing.elements.get('actionBtn');
+const label=fishing.elements.get('actionText');
+assert.equal(label.textContent,'Подсеки');
+fishing.step(1600);
+assert.ok(parseFloat(button.style['--time'])>0 && parseFloat(button.style['--time'])<100);
+button.listeners.touchstart({preventDefault(){}});
+const distance=fishing.api.stats().remaining;
+fishing.step(600);
+assert.ok(fishing.api.stats().remaining<distance);
+const untilRun=fishing.api.deadlines()[2]-fishing.time();
+fishing.step(untilRun-450);
+assert.match(fishing.elements.get('fightTip').textContent,/Скоро рывок/);
+assert.equal(label.textContent,'Отпусти');
+const warningState=fishing.api.stats();
+fishing.step(400);
+assert.ok(fishing.api.stats().tension<=warningState.tension);
+assert.equal(fishing.api.stats().remaining,warningState.remaining);
+fishing.step(200);
+button.listeners.touchend({preventDefault(){}});
+fishing.step();
+assert.equal(label.textContent,'Жди');
+assert.equal(fishing.api.stats().inRun,true);
+fishing.step(3200);
+assert.equal(label.textContent,'Тяни');
 fishing.api.toReady();
 fishing.elements.get('vibrate').listeners.click();
 fishing.vibrations.length=0;

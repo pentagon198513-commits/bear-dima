@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0a3a5c" />
   <title>🎣 Рыбалка — Симулятор</title>
   <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
-  <link rel="stylesheet" href="fishing.css?v=1222b">
+  <link rel="stylesheet" href="fishing.css?v=1222c">
   <link rel="stylesheet" href="kitchen/kitchen.css?v=1218s">
   <link rel="stylesheet" href="fishing-gold.css?v=1222">
   <!-- Загружаем крупные иллюстрации за время ловли, уступая очередь озеру и рыбам. -->
@@ -48,7 +48,7 @@
     <div class="meter-fill" id="tensionFill"></div>
     <div class="meter-label" id="tensionLabel"></div>
   </div>
-  <div class="fight-tip" id="fightTip"></div>
+  <div class="fight-tip" id="fightTip" role="status"></div>
   <button class="cancel" id="cancelBtn" style="display:none">↩ Смотать</button>
   <button class="action cast" id="actionBtn" style="display:none">
     <span id="actionIco" aria-hidden="true"></span><span id="actionText"></span>
@@ -133,10 +133,10 @@
     </div>
   </dialog>
 </main>
-<script src="fishing-species.js?v=1222"></script>
+<script src="fishing-species.js?v=1222c"></script>
 <script src="fishing-bait.js?v=1222"></script>
 <script src="fishing-fight.js?v=1222"></script>
-<script src="fishing-audio.js?v=1218s"></script>
+<script src="fishing-audio.js?v=1222c"></script>
 <script src="fishing-journal.js?v=1222"></script>
 <script src="fishing-gold.js?v=1222"></script>
 <script src="fishing-kitchen.js?v=1222"></script>
@@ -168,6 +168,7 @@ const shore=document.getElementById('shore');
 const distanceLabel=document.getElementById('meters');
 const progress=document.getElementById('progress');
 let nextFishRunTime=0, fishRunUntil=0;
+const runWarningMs=480;
 let fightStartTime=0, fightUpdatedAt=0, lastReelTapAt=-Infinity;
 let lastTime=performance.now(), waterTime=0;
 let splashTime=-999, splashX=0, splashY=0;
@@ -212,7 +213,10 @@ function resize(){
   pullStartX*=scaleX; pullStartY*=scaleY;
   pullEndX*=scaleX; pullEndY*=scaleY;
   splashX*=scaleX; splashY*=scaleY;
-  visibleFish.forEach(f=>{ f.x*=scaleX; f.y*=scaleY; });
+  visibleFish.forEach(f=>{
+    f.x*=scaleX; f.y*=scaleY;
+    if(f.fromX!==undefined){ f.fromX*=scaleX; f.fromY*=scaleY; }
+  });
   DPR = Math.min(window.devicePixelRatio||1, 2);
   W = window.innerWidth; H = window.innerHeight;
   cv.width = W*DPR; cv.height = H*DPR;
@@ -299,7 +303,7 @@ function setAction(mode){
   actionBtn.className = 'action '+mode;
   const [icon,label]={
     cast:['🎣','Заброс'],charge:['↑','Отпусти'],hook:['⚡','Подсеки'],
-    reel:['↻','Тяни'],idle:['…','Жди'],rest:['Ⅱ','Отпусти']
+    reel:['↻','Тяни'],idle:['…','Жди'],rest:['Ⅱ',holding?'Отпусти':'Жди']
   }[mode];
   actionIco.textContent=icon;
   actionText.textContent=label;
@@ -390,6 +394,11 @@ function arrived(){
 }
 function startNibble(){
   phase='nibble';
+  if(!currentFish.junk && visibleFish.length){
+    const fish=visibleFish[0];
+    fish.fromX=fish.x; fish.fromY=fish.y;
+    fish.flip=fish.x>floatTargetX;
+  }
   if(currentFish.id==='gold') play('magic');
   nibbleStartTime = performance.now();
   nibbleEndTime = nibbleStartTime + currentFish.profile.nibbleMs*currentFish.tempo;
@@ -399,9 +408,10 @@ function startBite(){
   phase='bite';
   logbook.countBite(currentFish.id);
   biteStartTime = performance.now();
-  biteEndTime = biteStartTime + currentFish.profile.strike.window + 800;
+  biteEndTime = biteStartTime + currentFish.profile.strike.window + 1200;
   setBanner(currentFish.id==='gold'?'Золотая! Подсекай!':'Подсекай!', 'alert');
   setAction('hook'); showCancel(false);
+  actionBtn.style.setProperty('--time','100%');
   play('bite');
   const strike=currentFish.profile.strike;
   haptic(currentFish.id==='gold'?[40,55,40,55,95]:[28,45,Math.round(30+Math.abs(strike.depth))]);
@@ -414,7 +424,7 @@ function missedBite(){
   play('break');
   setTimeout(reelIn, 800);
 }
-function hookIt(){
+function hookIt(keepPressed=false){
   if(currentFish.junk){ doCatch(); return; }
   phase='fight';
   fight=FishingFight.create(currentFish,Math.max(.15,castPower/100));
@@ -427,8 +437,9 @@ function hookIt(){
   lastReelTapAt=-Infinity;
   fishRunUntil=0;
   floatX=Math.max(22,Math.min(W-22,floatX));
-  holding=runHint=false;
-  nextTurn=Infinity;
+  runHint=false;
+  holding=keepPressed;
+  nextTurn=holding?fightStartTime+240:Infinity;
   setAction('reel'); showCancel(false);
   tensionMeter.classList.add('show');
   shore.hidden=false;
@@ -454,6 +465,8 @@ function wind(now){
     if(now-fight.runStart>470) tensionPct+=6*fight.load;
     return;
   }
+  // Пока горит жёлтая подсказка, даём время убрать палец без штрафа.
+  if(nextFishRunTime-now<=runWarningMs) return;
   if(tensionPct>=56 || (runHint && tensionPct>31)){
     tensionPct+=6;
     return;
@@ -502,15 +515,20 @@ function advanceFight(now){
 }
 function fightDisplay(now){
   const running=now<fishRunUntil;
+  const warning=!running && nextFishRunTime-now<=runWarningMs;
   const danger=tensionPct>=56;
-  const rest=running || danger || (runHint && tensionPct>31);
+  const rest=warning || running || danger || (runHint && tensionPct>31);
   if(rest!==runHint){
     runHint=rest;
     setAction(rest?'rest':'reel');
+    if(!rest) play('slack');
   }
-  const tip=running?fight.label+'!':rest?'Леска натянута!':fight.left<1.6?'Ещё чуть-чуть!':holding?'Тяни к берегу':'Зажми «Тяни»';
+  const prompt=holding?'Отпусти':'Жди';
+  if(rest && actionText.textContent!==prompt) actionText.textContent=prompt;
+  const tip=rest ? (holding?'Отпусти! ':'')+(warning?'Скоро рывок!':running?fight.label+'!':'Леска натянута!') :
+    !holding?'Зажми «Тяни»':fight.left<1.6?'Ещё чуть-чуть!':'Тяни к берегу';
   if(fightTip.textContent!==tip) fightTip.textContent=tip;
-  fightTip.className=rest?'fight-tip show run':'fight-tip show';
+  fightTip.className='fight-tip show '+(warning?'warning':rest?'run':'pull');
   const pct=Math.min(100,Math.round(tensionPct));
   tensionFill.style.width=pct+'%';
   tensionFill.style.backgroundColor=pct>=78?'#bd311a':pct>=56?'#a55a04':'#007764';
@@ -619,7 +637,7 @@ if(window.location?.hash==='#cook') logbook.openKitchen();
 function aDown(e){
   if(e){ e.preventDefault(); }
   if(phase==='ready') startCharge();
-  else if(phase==='bite') hookIt();
+  else if(phase==='bite') hookIt(true);
   else if(phase==='fight' && !holding){
     reelTap();
     holding=true;
@@ -665,7 +683,7 @@ function getHandle(){
   const t = flight && floatX>=0 ? Math.max(0,Math.min(1,(lastTime-castFlightStart)/castFlightDur)) : 0;
   const windup = phase==='charging' || flight ? power*Math.max(0,1-t*5) : 0;
   const swing = flight ? Math.sin(Math.PI*Math.min(1,t*1.6)) : 0;
-  const load = phase==='fight' ? .26+.74*tensionPct/100 : phase==='bite' ? .28 :
+  const load = phase==='fight' ? Math.min(1,.22+.7*tensionPct/100+.29*FishingFight.motion(fight,currentFish,lastTime).effort) : phase==='bite' ? .28 :
     phase==='nibble' ? Math.min(.16,Math.abs(floatSubmerge)*.008) : phase==='pulling' ? .21 : 0;
   const pulse = phase==='fight' ? Math.sin(waterTime*11)*load + Math.sin(spool)*.35 : 0;
   const angle = (portrait ? .38 : widePhone ? .97 : .58)
@@ -787,6 +805,7 @@ function update(dt){
         nibblePulse=pose.pulse; play('nibble'); haptic(Math.round(12+currentFish.profile.pull*.45));
       }
     } else if(now>=biteEndTime){ missedBite(); floatSubmerge=0; }
+    else actionBtn.style.setProperty('--time',100*(biteEndTime-now)/(biteEndTime-biteStartTime)+'%');
   } else {
     floatSubmerge *= Math.max(0,1-dt*9);
     floatTilt *= 0.92;
@@ -817,7 +836,17 @@ function update(dt){
     floatTilt=move.x*.012;
     spool+=(fight.spool-spool)*smooth;
   }
-  visibleFish.forEach(f=>{
+  visibleFish.forEach((f,i)=>{
+    if(i===0 && !currentFish.junk && (phase==='nibble' || phase==='bite')){
+      // Рыба подплывает к крючку, а после хватки уходит вместе с ним.
+      const t=phase==='bite'?1:Math.min(1,(performance.now()-nibbleStartTime)/(nibbleEndTime-nibbleStartTime)*1.6);
+      const approach=t*t*(3-2*t);
+      const offset=(f.flip?1:-1)*f.size*.6;
+      f.x=f.fromX+(floatX+offset-f.fromX)*approach;
+      f.y=f.fromY+(floatY+20+floatSubmerge*.52-f.fromY)*approach;
+      f.wagPhase+=dt*currentFish.profile.rhythm;
+      return;
+    }
     f.x += f.vx*dt*60;
     f.wagPhase += dt*4;
     if(f.x<-50) f.x=W+50;
@@ -918,12 +947,13 @@ function drawFloat(){
   ctx.beginPath(); ctx.moveTo(0,-23+sub); ctx.lineTo(0,-32+sub); ctx.stroke();
   ctx.restore();
   if(phase==='waiting'||phase==='nibble'||phase==='bite'||phase==='fight'){
+    const strike=phase==='bite';
     const it = phase==='nibble'?2:phase==='fight'?3:1;
     for(let i=0;i<3;i++){
-      const t = ((waterTime*0.6+i*0.33)%1);
+      const t = (((strike?(performance.now()-biteStartTime)*.001:waterTime*.6)+i/3)%1);
       const r = 8+t*60*it;
-      ctx.strokeStyle='rgba(255,255,255,'+(0.6*(1-t))+')';
-      ctx.lineWidth=1.5;
+      ctx.strokeStyle=strike?'rgba(255,244,154,'+(1-t)+')':'rgba(255,255,255,'+(0.6*(1-t))+')';
+      ctx.lineWidth=strike?3:1.5;
       ctx.beginPath(); ctx.ellipse(floatX,floatY+5,r,r*0.35,0,0,Math.PI*2); ctx.stroke();
     }
   }
