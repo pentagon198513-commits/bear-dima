@@ -8,7 +8,7 @@
   <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
   <link rel="stylesheet" href="fishing.css?v=1218k">
   <link rel="stylesheet" href="kitchen/kitchen.css?v=1218s">
-  <link rel="stylesheet" href="fishing-gold.css?v=1218g">
+  <link rel="stylesheet" href="fishing-gold.css?v=1222">
   <!-- Загружаем крупные иллюстрации за время ловли, уступая очередь озеру и рыбам. -->
   <link rel="preload" as="image" fetchpriority="low" href="kitchen/table.webp">
   <link rel="preload" as="image" fetchpriority="low" href="kitchen/recipes.webp">
@@ -133,13 +133,13 @@
     </div>
   </dialog>
 </main>
-<script src="fishing-species.js?v=1217b"></script>
-<script src="fishing-bait.js?v=1218g"></script>
-<script src="fishing-fight.js?v=1217b"></script>
+<script src="fishing-species.js?v=1222"></script>
+<script src="fishing-bait.js?v=1222"></script>
+<script src="fishing-fight.js?v=1222"></script>
 <script src="fishing-audio.js?v=1218s"></script>
-<script src="fishing-journal.js?v=1218k"></script>
-<script src="fishing-gold.js?v=1218g"></script>
-<script src="fishing-kitchen.js?v=1218s"></script>
+<script src="fishing-journal.js?v=1222"></script>
+<script src="fishing-gold.js?v=1222"></script>
+<script src="fishing-kitchen.js?v=1222"></script>
 <script>
 (function(){
 'use strict';
@@ -185,6 +185,8 @@ let hiddenAt = null;
 const FISH = FishingSpecies.fish;
 const atlas=new Image();
 atlas.src='fish.webp';
+const giftFish=new Image();
+giftFish.src='gift-fish.webp';
 const WATER_FISH = FISH.filter(f=>!f.junk);
 function pickFish(){
   const fish = mkFish(FishingBait.choose(logbook.bait.id, previousFish,Math.random,logbook.streak));
@@ -649,28 +651,68 @@ document.getElementById('revealNext').addEventListener('click', e=>{ e.preventDe
 cv.addEventListener('click', e=>{ if(phase==='bite') hookIt(); });
 
 // ============== ROD POSITION ==============
-function getHandle(){ return { x: W*.85, y: H-Math.min(164,H*.24) }; }
-function getRodTip(){
-  const h = getHandle();
-  let tipX, tipY;
-  const baseLen = Math.min(W*.77,H*.55);
-  if(phase==='charging'){
-    const t = Math.min(1, castPower/100);
-    const a = -Math.PI*0.95 + t*0.15;
-    tipX=h.x+Math.cos(a)*baseLen*0.85; tipY=h.y+Math.sin(a)*baseLen*0.85;
-  } else if(phase==='casting'){
-    const t = Math.min(1,(performance.now()-castFlightStart)/250);
-    const sw = Math.sin(t*Math.PI*0.5);
-    const a = -Math.PI*0.8 + sw*0.6;
-    tipX=h.x+Math.cos(a)*baseLen*0.9; tipY=h.y+Math.sin(a)*baseLen*0.9;
-  } else if(phase==='fight'){
-    const a=-Math.PI*.56-Math.min(1,tensionPct/100)*.53+Math.sin(waterTime*5)*.025;
-    tipX=h.x+Math.cos(a)*baseLen*0.78; tipY=h.y+Math.sin(a)*baseLen*0.78;
-  } else {
-    const a = -Math.PI*0.62;
-    tipX=h.x+Math.cos(a)*baseLen*0.95; tipY=h.y+Math.sin(a)*baseLen*0.95;
+const rodGrip = new Image();
+rodGrip.src = 'rod-grip.webp';
+
+function getHandle(){
+  // В исходном рисунке 512 на 768 ось проходит через x=250, ладонь держит рукоять на y=350.
+  const portrait = W < H;
+  const widePhone = !portrait && H<=500;
+  const scale = widePhone ? H*.001 : Math.min(W*.00094,H*(portrait ? .00048 : .00072));
+  const power = castPower/100;
+  const flight = phase==='casting';
+  // При отпускании кнопки игра запрашивает точку старта до запуска таймера полёта.
+  const t = flight && floatX>=0 ? Math.max(0,Math.min(1,(lastTime-castFlightStart)/castFlightDur)) : 0;
+  const windup = phase==='charging' || flight ? power*Math.max(0,1-t*5) : 0;
+  const swing = flight ? Math.sin(Math.PI*Math.min(1,t*1.6)) : 0;
+  const load = phase==='fight' ? .26+.74*tensionPct/100 : phase==='bite' ? .28 :
+    phase==='nibble' ? Math.min(.16,Math.abs(floatSubmerge)*.008) : phase==='pulling' ? .21 : 0;
+  const pulse = phase==='fight' ? Math.sin(waterTime*11)*load + Math.sin(spool)*.35 : 0;
+  const angle = (portrait ? .38 : widePhone ? .97 : .58)
+    + (widePhone ? .24 : -.08)*windup + .17*swing - .06*load
+    + .008*Math.sin(waterTime*1.7) + .014*pulse;
+  const bend = .17 + load*1.48 + .065*pulse - .45*windup + .48*swing
+    + (flight ? .17*Math.sin(4*Math.PI*t)*(1-t) : 0);
+  // Высоко поднятая кисть оставляет место для шкалы натяжения на телефоне.
+  const hook = phase==='fight' ? Math.min(1,Math.max(0,lastTime-fightStartTime)/220) : 0;
+  const clearance = 151+47*windup+hook*(82+50*load);
+  const lift = portrait ? Math.min(H*.4,clearance+154*scale) :
+    widePhone ? H*(.48-.26*windup) : scale*(269+21*load+20*windup);
+  const wristX = W - scale*(portrait ? 177-40*hook : widePhone ? 315 : 330);
+  const wristY = H - lift + scale*(25*swing + 5*Math.sin(waterTime*2));
+  const x = wristX - Math.sin(angle)*350*scale;
+  const y = wristY - Math.cos(angle)*350*scale;
+  const top = portrait ? Math.max(phase==='fight' ? 156 : 126,H*.225) : H*.16;
+  const length = (widePhone ? H*.31 : Math.min(W*.83,Math.max(90,y-top)))*(1-.12*swing);
+  return {x,y,angle,bend,scale,length};
+}
+
+function rodPath(){
+  const grip = getHandle();
+  let {x,y,angle,bend,scale,length} = grip;
+  const points = [];
+  // Каждый отрезок сохраняет длину, а к вершине угол меняется всё быстрее.
+  const steps = 40;
+  for(let i=0;i<=steps;i++){
+    const t = i/steps, a = angle + bend*t*t;
+    const r = .85 + (13*scale-.85)*Math.pow(1-t,1.35);
+    points.push({x,y,a,r});
+    const mid = angle + bend*((i+.5)/steps)**2;
+    x -= Math.sin(mid)*length/steps;
+    y -= Math.cos(mid)*length/steps;
   }
-  return {x:tipX, y:tipY};
+  // Центры колец одновременно служат точками, через которые проходит леска.
+  const guides = [8,17,25,31,36,40].map(i=>{
+    const p = points[i];
+    const radius = 1.65 + 19*scale*(1-i/steps)**1.6;
+    const offset = p.r + radius*(i===steps ? 1 : 1.65);
+    return {p,radius,offset,x:p.x-offset*Math.cos(p.a),y:p.y+offset*Math.sin(p.a)};
+  });
+  return {grip,points,guides};
+}
+function getRodTip(){
+  const {guides} = rodPath();
+  return guides[guides.length-1];
 }
 
 // ============== UPDATE ==============
@@ -921,6 +963,8 @@ function drawSplash(){
 }
 const baitArt=new Image();
 baitArt.src='baits.webp';
+const giftBait=new Image();
+giftBait.src='gift-baits.webp';
 function drawBait(){
   const tip=getRodTip(), length=Math.min(H*.13,88);
   const x=tip.x+Math.sin(waterTime*2)*6, y=tip.y+length;
@@ -931,165 +975,113 @@ function drawBait(){
   ctx.beginPath(); ctx.moveTo(x,y-12);ctx.lineTo(x,y+7);
   ctx.arc(x-7,y+7,7,0,Math.PI);ctx.lineTo(x-14,y-2);ctx.stroke();
   const i=FishingBait.baits.indexOf(logbook.bait);
-  if(baitArt.naturalWidth) ctx.drawImage(baitArt,i%3*192,Math.floor(i/3)*192,192,192,x-26,y-10,32,32);
+  const image=i>=6?giftBait:baitArt;
+  if(image.naturalWidth) ctx.drawImage(image,i%3*192,Math.floor(i%6/3)*192,192,192,x-26,y-10,32,32);
   ctx.restore();
 }
 function drawLine(){
-  if(phase==='ready'||phase==='charging'||phase==='menu') return;
+  if(phase==='ready'||phase==='charging'||phase==='menu'||floatX<0) return;
   const tip = getRodTip();
-  let endX = floatX, endY = floatY;
-  if(floatX<0){ endX=tip.x; endY=tip.y+5; }
-  ctx.strokeStyle='rgba(0,0,0,.3)';
-  ctx.lineWidth=phase==='fight'?2.5:2;
-  ctx.beginPath(); ctx.moveTo(tip.x+1,tip.y+2);
-  const sagY = (tip.y+endY)/2 + 12 + (phase==='fight'?-8:0);
-  const midX = (tip.x+endX)/2 + (phase==='fight'?Math.sin(performance.now()/180)*4:0);
-  ctx.quadraticCurveTo(midX+1,sagY+2,endX+1,endY+2); ctx.stroke();
-  ctx.strokeStyle = phase==='fight'?'rgba(255,250,200,.95)':'rgba(255,255,255,.95)';
-  ctx.lineWidth = phase==='fight'?1.8:1.4;
-  ctx.beginPath(); ctx.moveTo(tip.x,tip.y);
-  ctx.quadraticCurveTo(midX,sagY,endX,endY); ctx.stroke();
-}
-function bezX(p0,p1,p2,t){ const u=1-t; return u*u*p0+2*u*t*p1+t*t*p2; }
-function bezY(p0,p1,p2,t){ const u=1-t; return u*u*p0+2*u*t*p1+t*t*p2; }
-function drawRod(){
-  const handle = getHandle();
-  const tip = getRodTip();
-  const midX=(handle.x+tip.x)/2, midY=(handle.y+tip.y)/2;
-  let bend = 0;
-  if(phase==='fight') bend = 30 + tensionPct*0.4;
-  else if(phase==='bite') bend = 22;
-  else if(phase==='casting'){ const t = Math.min(1,(performance.now()-castFlightStart)/150); bend = (1-t)*20; }
-  const dx = tip.x-handle.x, dy = tip.y-handle.y;
-  const len = Math.sqrt(dx*dx+dy*dy)||1;
-  const nx = -dy/len, ny = dx/len;
-  const cx = midX + nx*bend, cy = midY + ny*bend;
-  // shadow
-  ctx.strokeStyle='rgba(0,0,0,.4)';
-  ctx.lineWidth=10; ctx.lineCap='round';
-  ctx.beginPath(); ctx.moveTo(handle.x+4,handle.y+5);
-  ctx.quadraticCurveTo(cx+4,cy+5,tip.x+4,tip.y+5); ctx.stroke();
-  // rod body
-  const segs=18;
-  for(let i=0;i<segs;i++){
-    const t1=i/segs, t2=(i+1)/segs;
-    const x1=bezX(handle.x,cx,tip.x,t1), y1=bezY(handle.y,cy,tip.y,t1);
-    const x2=bezX(handle.x,cx,tip.x,t2), y2=bezY(handle.y,cy,tip.y,t2);
-    const w = 9 - t1*7.5;
-    ctx.lineWidth = Math.max(1.2,w);
-    const c = Math.floor(50 - t1*30);
-    ctx.strokeStyle = `rgb(${c},${c},${c+5})`;
-    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
-    if(i%2===0){
-      ctx.strokeStyle = `rgba(255,255,255,${0.15-t1*0.1})`;
-      ctx.lineWidth = Math.max(.5,w*0.3);
-      ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
-    }
-  }
-  // guides
-  ctx.fillStyle='#888'; ctx.strokeStyle='#222'; ctx.lineWidth=1;
-  for(let i=2;i<=14;i+=3){
-    const t=i/15;
-    const gx=bezX(handle.x,cx,tip.x,t), gy=bezY(handle.y,cy,tip.y,t);
-    ctx.beginPath(); ctx.arc(gx,gy,3-t*1.5,0,Math.PI*2); ctx.fill(); ctx.stroke();
-  }
-  // reel
-  const rodAng = Math.atan2(cy-handle.y, cx-handle.x);
-  drawReel(handle.x, handle.y, rodAng);
-  // grip
-  const gripBackX = handle.x - Math.cos(rodAng)*45;
-  const gripBackY = handle.y - Math.sin(rodAng)*45;
-  ctx.lineWidth=16; ctx.lineCap='round';
-  const gg = ctx.createLinearGradient(handle.x,handle.y,gripBackX,gripBackY);
-  gg.addColorStop(0,'#a8742e'); gg.addColorStop(0.5,'#c4894a'); gg.addColorStop(1,'#8c5e22');
-  ctx.strokeStyle=gg;
-  ctx.beginPath(); ctx.moveTo(handle.x,handle.y); ctx.lineTo(gripBackX,gripBackY); ctx.stroke();
-  ctx.fillStyle='rgba(80,50,15,.4)';
-  for(let i=0;i<14;i++){
-    const tx=i/13;
-    const px=handle.x-Math.cos(rodAng)*45*tx;
-    const py=handle.y-Math.sin(rodAng)*45*tx;
-    const off=(i%2)*4-2;
-    ctx.beginPath(); ctx.arc(px-Math.sin(rodAng)*off, py+Math.cos(rodAng)*off, 1.4, 0, Math.PI*2); ctx.fill();
-  }
-  ctx.fillStyle='#1a1a1a';
-  ctx.beginPath(); ctx.arc(gripBackX,gripBackY,9,0,Math.PI*2); ctx.fill();
-  ctx.strokeStyle='#444'; ctx.lineWidth=1.5; ctx.stroke();
-  // hand
-  drawHand(handle.x - Math.cos(rodAng)*20, handle.y - Math.sin(rodAng)*20, rodAng);
-}
-function drawReel(rx,ry,rodAng){
-  const ox = Math.cos(rodAng+Math.PI/2)*10;
-  const oy = Math.sin(rodAng+Math.PI/2)*10;
-  const cx = rx+ox, cy = ry+oy;
-  ctx.save(); ctx.translate(cx,cy); ctx.rotate(rodAng+Math.PI/2);
-  ctx.fillStyle='#222'; ctx.fillRect(-4,-6,8,12);
-  ctx.fillStyle='#1a1a1a';
-  ctx.beginPath(); ctx.ellipse(0,0,16,20,0,0,Math.PI*2); ctx.fill();
-  const rg = ctx.createRadialGradient(-4,-3,2, 0,0,18);
-  rg.addColorStop(0,'#f0f0f0'); rg.addColorStop(0.4,'#a0a0a0'); rg.addColorStop(1,'#3a3a3a');
-  ctx.fillStyle=rg;
-  ctx.beginPath(); ctx.ellipse(0,0,13,17,0,0,Math.PI*2); ctx.fill();
-  ctx.fillStyle='#0a0a0a';
-  ctx.beginPath(); ctx.ellipse(0,0,8,11,0,0,Math.PI*2); ctx.fill();
-  ctx.fillStyle='#e6e6e6';
-  ctx.beginPath(); ctx.ellipse(0,0,7,10,0,0,Math.PI*2); ctx.fill();
-  ctx.fillStyle='#222';
-  ctx.beginPath(); ctx.arc(0,0,2,0,Math.PI*2); ctx.fill();
-  let cAng = spool;
-  if(phase==='casting') cAng += performance.now()/40;
-  ctx.strokeStyle='#aaa'; ctx.lineWidth=4; ctx.lineCap='round';
-  const hx=Math.cos(cAng)*18, hy=Math.sin(cAng)*18;
-  ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(hx,hy); ctx.stroke();
-  const kg = ctx.createRadialGradient(hx-1,hy-1,0,hx,hy,5);
-  kg.addColorStop(0,'#ff8888'); kg.addColorStop(1,'#cc2020');
-  ctx.fillStyle=kg;
-  ctx.beginPath(); ctx.arc(hx,hy,5,0,Math.PI*2); ctx.fill();
-  ctx.strokeStyle='#600'; ctx.lineWidth=1; ctx.stroke();
-  ctx.strokeStyle='#888'; ctx.lineWidth=1.5;
-  ctx.beginPath(); ctx.arc(0,0,14,Math.PI*0.2,Math.PI*0.8); ctx.stroke();
+  const tight = phase==='fight'||phase==='pulling'||phase==='bite';
+  const airborne = phase==='casting';
+  const length = Math.hypot(floatX-tip.x,floatY-tip.y);
+  const sag = Math.min(length*.21, tight ? 2 : airborne ? 40 : 19);
+  const drift = tight ? 0 : Math.sin(waterTime*2)*sag*.35;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(tip.x,tip.y);
+  ctx.quadraticCurveTo((tip.x+floatX)/2+drift,(tip.y+floatY)/2+sag,floatX,floatY);
+  strokeFilament(tight ? 1.35 : 1.1);
   ctx.restore();
 }
-function drawHand(hx,hy,rodAng){
+
+function strokeFilament(width){
+  ctx.lineWidth = width+1.1;
+  ctx.strokeStyle = 'rgba(0,32,36,.38)';
+  ctx.stroke();
+  ctx.lineWidth = width;
+  ctx.strokeStyle = 'rgba(255,255,225,.94)';
+  ctx.stroke();
+}
+
+function drawRod(){
+  const {grip,points,guides} = rodPath();
+  const {x,y,angle,scale} = grip;
   ctx.save();
-  // Plaid sleeve
-  const sg = ctx.createLinearGradient(W*1.05,H*1.05,hx,hy);
-  sg.addColorStop(0,'#3a1818'); sg.addColorStop(0.5,'#7a2020'); sg.addColorStop(1,'#a83030');
-  ctx.fillStyle=sg; ctx.strokeStyle='#400'; ctx.lineWidth=2;
-  ctx.beginPath();
-  ctx.moveTo(W*1.1,H*1.05);
-  ctx.quadraticCurveTo(W*0.95,H*0.97,hx-25,hy+30);
-  ctx.lineTo(hx+15,hy-10);
-  ctx.quadraticCurveTo(W*1.05,H*0.95,W*1.15,H*1.0);
-  ctx.closePath(); ctx.fill(); ctx.stroke();
-  // Plaid pattern
-  ctx.strokeStyle='rgba(0,0,0,.3)'; ctx.lineWidth=1;
-  for(let i=0;i<6;i++){
-    const t=i/5;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  // Продольные полосы повторяют блик и тёмные края графита на рисунке рукояти.
+  function strip(left,right,color){
     ctx.beginPath();
-    ctx.moveTo(W*0.94+t*40,H*0.94);
-    ctx.lineTo(W*1.0+t*40,H*1.05);
-    ctx.stroke();
+    for(const p of points){
+      ctx.lineTo(p.x+left*p.r*Math.cos(p.a),p.y-left*p.r*Math.sin(p.a));
+    }
+    for(let i=points.length-1;i>=0;i--){
+      const p=points[i];
+      ctx.lineTo(p.x+right*p.r*Math.cos(p.a),p.y-right*p.r*Math.sin(p.a));
+    }
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
   }
-  // Cuff
-  ctx.fillStyle='#1a0808';
-  ctx.beginPath(); ctx.ellipse(hx-3,hy+12,24,10,rodAng+Math.PI/2,0,Math.PI*2); ctx.fill();
-  ctx.strokeStyle='#333'; ctx.lineWidth=1; ctx.stroke();
-  // Hand
-  ctx.fillStyle='#e8a878'; ctx.strokeStyle='#a26a3e'; ctx.lineWidth=1.5;
-  ctx.beginPath(); ctx.ellipse(hx,hy,18,14,rodAng,0,Math.PI*2); ctx.fill(); ctx.stroke();
-  ctx.fillStyle='rgba(255,220,180,.5)';
-  ctx.beginPath(); ctx.ellipse(hx-3,hy-3,8,5,rodAng,0,Math.PI*2); ctx.fill();
-  // Fingers
-  ctx.fillStyle='#dca070'; ctx.strokeStyle='#a26a3e'; ctx.lineWidth=1.2;
-  for(let i=0;i<4;i++){
-    const fa = rodAng + Math.PI/2 + (i-1.5)*0.18;
-    const fx = hx+Math.cos(fa)*8, fy = hy+Math.sin(fa)*8;
-    ctx.beginPath(); ctx.ellipse(fx,fy,5,9,fa,0,Math.PI*2); ctx.fill(); ctx.stroke();
-  }
-  // Thumb
-  const ta = rodAng - Math.PI/2.8;
-  ctx.beginPath(); ctx.ellipse(hx+Math.cos(ta)*12,hy+Math.sin(ta)*12,5,8,ta,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  strip(-1,1,'#0c1015');
+  strip(-.77,.76,'#272c34');
+  strip(-.48,.24,'#464e59');
+  strip(-.28,-.06,'#d7e4ea');
+  strip(.57,.74,'#535965');
+
+  // Разворачиваем рукоять точно вдоль первого отрезка и прячем стык под обмоткой.
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.rotate(-angle);
+  ctx.scale(scale,scale);
+  if(rodGrip.naturalWidth) ctx.drawImage(rodGrip,-250,-2,512,768);
+  ctx.fillStyle = '#17191e';
+  ctx.fillRect(-14,-10,28,16);
+  ctx.fillStyle = '#d88a37';
+  ctx.fillRect(-14,-9,28,3);
+  ctx.fillRect(-14,1,28,2);
+  ctx.fillStyle = '#ffffff88';
+  ctx.fillRect(-4,-10,3,16);
+  ctx.restore();
+
+  // От ролика слева от шпули нить идёт по прямой между соседними кольцами.
+  ctx.beginPath();
+  ctx.moveTo(x+scale*(-174*Math.cos(angle)+268*Math.sin(angle)),
+             y+scale*(174*Math.sin(angle)+268*Math.cos(angle)));
+  for(const g of guides) ctx.lineTo(g.x,g.y);
+  strokeFilament(.88);
+  for(const g of guides) drawGuide(g);
+  ctx.restore();
+}
+
+function drawGuide({p,radius,offset}){
+  ctx.save();
+  ctx.translate(p.x,p.y);
+  ctx.rotate(-p.a);
+  const foot = 2.4*radius;
+  ctx.beginPath();
+  ctx.moveTo(-p.r*.6,foot);
+  ctx.lineTo(-offset-radius,.2*radius);
+  ctx.moveTo(-offset+radius,0);
+  ctx.lineTo(-p.r*.6,-.3*radius);
+  ctx.moveTo(-offset+radius,0);
+  ctx.ellipse(-offset,0,radius,.52*radius,0,0,2*Math.PI);
+  ctx.lineWidth = 1.2+radius*.24;
+  ctx.strokeStyle = '#0b1319';
+  ctx.stroke();
+  ctx.lineWidth = .5+radius*.075;
+  ctx.strokeStyle = '#cfdae1';
+  ctx.stroke();
+
+  const width = p.r+.5;
+  ctx.fillStyle = '#10141b';
+  ctx.fillRect(-width,foot*.7,2*width,radius*1.35);
+  ctx.fillStyle = '#ed9b42';
+  ctx.fillRect(-width,foot*.77,2*width,Math.max(.7,radius*.21));
+  ctx.fillStyle = '#fff6';
+  ctx.fillRect(-width*.42,foot*.7,width*.29,radius*1.35);
   ctx.restore();
 }
 // ============== FISH DRAWERS ==============
@@ -1497,20 +1489,21 @@ function drawFishByName(c, name, x, y, sz, angle, wag){
   c.translate(x,y);
   c.rotate(angle||0);
   const index=WATER_FISH.findIndex(f=>f.name===name);
-  if(index>=0 && atlas.naturalWidth){
+  const extra=index>=16, sheet=extra?giftFish:atlas;
+  if(index>=0 && sheet.naturalWidth){
     const w=sz>200 ? (name==='Золотая'?383:['Карась','Лещ'].includes(name)?436:520) : sz*2.35;
-    const yCenter=[168,474,784,1086][Math.floor(index/4)];
-    const xStart=[0,314,626,940][index%4];
-    const cropW=[312,310,313,314][index%4];
+    const yCenter=extra?Math.floor((index-16)/3)*384+202:[168,474,784,1086][Math.floor(index/4)];
+    const xStart=extra?(index-16)%3*384:[0,314,626,940][index%4];
+    const cropW=extra?384:[312,310,313,314][index%4];
     const h=248*w/cropW;
     if(phase==='fight' && sz<100){
       // Движение хвоста затухает к голове, закреплённой на леске.
       for(let i=0;i<24;i++){
         const t=i/24;
         const offset=Math.sin(wag*1.6+t*5)*w*.065*(1-t)**3;
-        c.drawImage(atlas,xStart+t*cropW,yCenter-124,cropW/24,248,(t-.5)*w,offset-h/2,w/24+.55,h);
+        c.drawImage(sheet,xStart+t*cropW,yCenter-124,cropW/24,248,(t-.5)*w,offset-h/2,w/24+.55,h);
       }
-    } else c.drawImage(atlas,xStart,yCenter-124,cropW,248,-w/2,-h/2,w,h);
+    } else c.drawImage(sheet,xStart,yCenter-124,cropW,248,-w/2,-h/2,w,h);
   }
   else if(name==='Карась') drawCarp(c,sz,wag);
   else if(name==='Окунь') drawPerch(c,sz,wag);

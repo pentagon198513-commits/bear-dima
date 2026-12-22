@@ -132,22 +132,51 @@
     }
     function finish(entry,choice){
       if(!log.decide(entry.time,choice)){visit(entry);return;}
+      const bait=FishingBait.baits.find(b=>b.id===choice);
       if(choice==='tank'){
         play('magic');
         haptic([30,50,45]);
         home('У рыбки новый дом!');
       }else{
-        wear(choice);
-        show('Спасибо, Дима!','Рыбка на воле! Твой поплавок: '+floats[choice][0],1);
+        if(bait){play('magic');haptic([30,50,45]);}
+        else wear(choice);
+        const hint=bait?bait.name+' на крючке! Новая рыба: '+target(bait).name+'.':'Рыбка на воле! Твой поплавок: '+floats[choice][0];
+        show('Спасибо, Дима!',hint,1);
         water.classList.add('leaving');
         button('Готово',()=>tank.close(),'special');
       }
       if(!log.saved) message.textContent+=' До закрытия игры.';
       if(log.latest?.time===entry.time) byId('goldCatch').textContent='Мой аквариум';
     }
+    function target(bait){
+      return FishingSpecies.fish.find(f=>f.id===bait.unlock);
+    }
+    function baitGifts(entry){
+      show('Новая наживка','Выбери наживку и открой новую рыбу',0);
+      const unlocked=log.available();
+      const list=document.createElement('div');
+      list.className='gift-grid';
+      for(const bait of FishingBait.baits.filter(b=>b.unlock)){
+        const fish=target(bait);
+        const b=button(bait.name,()=>finish(entry,bait.id));
+        b.disabled=unlocked.includes(bait);
+        const pair=document.createElement('span');
+        pair.append(log.picture(bait,true),log.picture(fish));
+        const label=document.createElement('small');
+        label.textContent=b.disabled?'Уже есть':fish.name;
+        b.prepend(pair);
+        b.append(label);
+        list.append(b);
+      }
+      water.append(list);
+      button('Назад',()=>wishes(entry));
+    }
     function wishes(entry){
       const found=owned();
-      show('Выбери подарок','Отпусти рыбку за волшебный поплавок',1);
+      show('Выбери подарок','Новая наживка или поплавок?',1);
+      const all=log.available().length===FishingBait.baits.length;
+      if(!all) button('Новая наживка',()=>baitGifts(entry),'special open-gifts');
+      else message.textContent='Все наживки твои! Выбери поплавок.';
       const locked=gifts.filter(id=>!found.has(id));
       for(const id of gifts){
         const b=floatButton(id,()=>finish(entry,id));
@@ -156,7 +185,7 @@
           b.textContent+=' ✓';
         }
       }
-      if(!locked.length) message.textContent='Все открыты! Выбери поплавок на удачу.';
+      if(!locked.length && all) message.textContent='Все подарки открыты! Выбери поплавок на удачу.';
       button('Назад',()=>visit(entry));
     }
     function visit(entry){

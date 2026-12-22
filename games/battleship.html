@@ -3,223 +3,128 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#FF6B00" />
-  <title>🚢 Морской бой — Медведь</title>
+  <meta name="theme-color" content="#05669b" />
+  <title>Морской бой | Медведь</title>
   <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
-  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Nunito:wght@700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="game.css?v=20261106" />
+  <link rel="stylesheet" href="naval.css" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&amp;family=Nunito:wght@800;900;1000&amp;display=swap" media="print" onload="this.media='all'" />
   <script src="sounds.js?v=4" defer></script>
-  <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+  <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js" async></script>
   <script src="multiplayer.js?v=5"></script>
-  <style>
-    .lobby { text-align:center; padding:16px; }
-    .lobby h2 { font-family:'Bangers',sans-serif; font-size:clamp(1.4rem,5vw,2.2rem); color:var(--hw-red); margin:8px 0; }
-    .lobby p { font-family:'Nunito',sans-serif; font-weight:700; font-size:clamp(0.9rem,3vw,1.1rem); color:#333; margin:6px 0; }
-    .lobby-btn { display:inline-block; margin:8px 6px; padding:14px 22px; min-height:56px; background:linear-gradient(135deg,var(--hw-orange),var(--hw-red)); border:4px solid #fff; border-radius:24px; color:#fff; font-family:'Bangers',sans-serif; font-size:clamp(1.1rem,3.5vw,1.4rem); cursor:pointer; box-shadow:0 4px 0 rgba(0,0,0,.25); transition:transform .15s; }
-    .lobby-btn:active { transform:translateY(3px); box-shadow:0 1px 0 rgba(0,0,0,.25); }
-    .lobby-btn.green { background:linear-gradient(135deg,#39ff14,#0d7a00); }
-    .lobby-btn.gray { background:linear-gradient(135deg,#888,#555); }
-    .code-display { font-family:'Bangers',sans-serif; font-size:clamp(1.8rem,7vw,3rem); color:var(--hw-blue); letter-spacing:.15em; background:#fff; border:4px solid var(--hw-blue); border-radius:14px; padding:8px 20px; display:inline-block; margin:10px 0; user-select:all; }
-    .code-input { font-family:'Bangers',sans-serif; font-size:clamp(1.3rem,5vw,2rem); text-align:center; letter-spacing:.15em; border:4px solid var(--hw-blue); border-radius:14px; padding:8px 16px; width:180px; outline:none; color:var(--hw-blue); }
-    .code-input:focus { border-color:var(--hw-orange); }
-    .or-divider { font-family:'Nunito',sans-serif; font-weight:900; color:#999; font-size:1rem; margin:6px 0; }
-    .waiting { animation:pulse 1.5s ease-in-out infinite; }
-    @keyframes pulse { 0%,100%{opacity:.6} 50%{opacity:1} }
-
-    /* Игровой экран */
-    .game-screen { display:none; flex-direction:column; align-items:center; padding:8px; }
-    .game-screen.show { display:flex; }
-    .status-bar { text-align:center; font-family:'Bangers',sans-serif; font-size:clamp(1rem,3.5vw,1.5rem); padding:6px; color:#fff; text-shadow:2px 2px 0 #000; }
-
-    /* Два поля одновременно */
-    .battle-fields {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-      width: 100%;
-    }
-    .field-box { display:flex; flex-direction:column; align-items:center; }
-    .field-label {
-      font-family:'Bangers',sans-serif;
-      font-size:clamp(0.9rem,3vw,1.3rem);
-      color:#fff;
-      text-shadow:2px 2px 0 #000;
-      text-align:center;
-      margin-bottom:3px;
-      letter-spacing:0.05em;
-    }
-    /* Мобильный: атака больше, свой флот меньше */
-    .field-enemy .grid { width:min(62vw,320px); }
-    .field-my .grid { width:min(44vw,210px); opacity:0.92; }
-
-    /* Планшет+: рядом, одинакового размера */
-    @media (min-width:768px) {
-      .battle-fields { flex-direction:row; justify-content:center; gap:16px; }
-      .field-enemy .grid { width:min(42vw,360px); }
-      .field-my .grid { width:min(42vw,360px); opacity:1; }
-    }
-    .grid {
-      display:grid;
-      gap:2px;
-      width:min(92vw,420px);
-      aspect-ratio:1/1;
-      background:#0a1428;
-      border:4px solid var(--hw-yellow);
-      border-radius:12px;
-      padding:4px;
-    }
-    .grid.g8 { grid-template-columns:repeat(8,1fr); }
-    .gcell {
-      background:linear-gradient(135deg,#1a4a7a,#0d3a66);
-      border-radius:4px;
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      cursor:pointer;
-      font-size:clamp(1rem,4vw,1.6rem);
-      transition:background .15s;
-      user-select:none;
-      position:relative;
-      overflow:hidden;
-    }
-    .gcell:hover { filter:brightness(1.3); }
-    .gcell.ship { background:linear-gradient(135deg,#455a64,#607d8b); position:relative; }
-    /* Разные цвета корпуса по размеру корабля */
-    .gcell.ship-4 { background:linear-gradient(135deg,#263238,#37474f); } /* линкор — тёмный */
-    .gcell.ship-3 { background:linear-gradient(135deg,#1b5e20,#2e7d32); } /* крейсер — зелёный */
-    .gcell.ship-2 { background:linear-gradient(135deg,#0d47a1,#1565c0); } /* эсминец — синий */
-    .gcell.ship-1 { background:linear-gradient(135deg,#4a148c,#6a1b9a); border-radius:50%!important; } /* катер — фиолетовый, круглый */
-    /* Форма: нос и корма (горизонтальный) */
-    .gcell.nose-h  { border-radius:50% 6px 6px 50%!important; }
-    .gcell.stern-h { border-radius:6px 50% 50% 6px!important; }
-    /* Форма: нос и корма (вертикальный) */
-    .gcell.nose-v  { border-radius:50% 50% 6px 6px!important; }
-    .gcell.stern-v { border-radius:6px 6px 50% 50%!important; }
-    /* Иконка корабля */
-    .ship-icon {
-      position:absolute;
-      inset:0;
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      font-size:clamp(0.65rem,2.5vw,1rem);
-      filter:drop-shadow(0 1px 2px rgba(0,0,0,0.5));
-      pointer-events:none;
-    }
-    /* Волны на водных клетках */
-    .gcell:not(.ship):not(.miss):not(.hit):not(.sunk)::before {
-      content:'~';
-      color:rgba(135,206,235,0.3);
-      font-size:0.8em;
-    }
-    .gcell.miss { background:#1a4a7a; }
-    .gcell.miss::after { content:''; position:absolute; width:30%; height:30%; background:#fff; border-radius:50%; opacity:.5; }
-    .gcell.hit { background:#b71c1c; }
-    .gcell.hit::after { content:'🔥'; font-size:clamp(.8rem,3vw,1.3rem); }
-    .gcell.sunk { background:#4a0000; }
-    .gcell.sunk::after { content:'💀'; font-size:clamp(.8rem,3vw,1.3rem); }
-
-    /* Расстановка */
-    .setup-bar { text-align:center; margin:10px 0; }
-    .setup-bar p { font-family:'Nunito',sans-serif; font-weight:700; font-size:clamp(.9rem,3vw,1.1rem); color:#333; margin:4px 0; }
-
-    /* Анимация взрыва */
-    @keyframes explode {
-      0% { transform:scale(0); opacity:1; }
-      50% { transform:scale(1.5); opacity:.8; }
-      100% { transform:scale(2); opacity:0; }
-    }
-    .explosion {
-      position:absolute; inset:0;
-      background:radial-gradient(circle,#ff6b00,#e11d48,transparent 70%);
-      border-radius:50%;
-      animation:explode .5s ease-out forwards;
-      pointer-events:none;
-      z-index:10;
-    }
-    @keyframes splash {
-      0% { transform:scale(0); opacity:1; }
-      100% { transform:scale(1.8); opacity:0; }
-    }
-    .splash {
-      position:absolute; inset:0;
-      background:radial-gradient(circle,#87ceeb,#0066ff,transparent 70%);
-      border-radius:50%;
-      animation:splash .4s ease-out forwards;
-      pointer-events:none;
-      z-index:10;
-    }
-    .net-toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:1000;padding:8px 16px;border-radius:16px;font-family:'Nunito',sans-serif;font-weight:900;font-size:.9rem;box-shadow:0 4px 14px rgba(0,0,0,.3);display:none}
-    .net-toast.show{display:block}
-    .net-toast.wait{background:#fff9c4;color:#f57f17}
-    .net-toast.err{background:#ffcdd2;color:#b71c1c}
-  </style>
+  <script src="naval.js" defer></script>
 </head>
 <body>
+  <!-- Значки морского меню -->
+  <svg width="0" height="0" class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="robot" viewBox="0 0 64 64">
+      <g stroke="#083359" stroke-width="3" stroke-linejoin="round">
+        <path d="M32 9v12"/><circle fill="#ff6441" cx="32" cy="8" r="5"/>
+        <rect x="3" y="29" width="58" height="17" rx="6" fill="#269ae3"/>
+        <rect x="9" y="17" width="46" height="38" rx="13" fill="#d2ebff"/>
+        <path d="M14 30q0-9 10-9h16q10 0 10 9" fill="#fff" stroke="none"/>
+        <rect x="15" y="26" width="34" height="21" rx="9" fill="#083359"/>
+        <path d="M23 34v4m18-4v4m-12 2q3 3 6 0" stroke-linecap="round" fill="none" stroke="#55ffed"/>
+      </g>
+    </symbol>
+    <symbol id="crew" viewBox="0 0 64 64">
+      <g stroke="#083359" stroke-width="3" stroke-linejoin="round">
+        <path fill="#ff7046" d="M28 52q0-18 17-18t17 18Z"/>
+        <circle fill="#ffbe83" cx="45" cy="25" r="12"/>
+        <path fill="#ff7046" d="M32 24a13 13 0 0 1 26 0H30Z"/>
+        <path fill="#1684da" d="M2 57q0-20 19-20t19 20Z"/>
+        <path fill="white" d="m12 40 9 10 9-10"/>
+        <circle fill="#ffd49a" cx="21" cy="28" r="14"/>
+        <path fill="#fff" d="M7 25 4 15Q21 2 38 15l-3 10Z"/>
+        <path fill="#116abb" d="M7 22h28q-2 6-14 6T7 22Z"/>
+        <path d="M16 32v2m10-2v2m17-5v2m8-2v2" stroke-linecap="round"/>
+      </g>
+    </symbol>
+    <symbol id="world" viewBox="0 0 64 64">
+      <circle cx="32" cy="32" r="26" fill="#35ceff"/>
+      <path fill="#91ec55" stroke="#087e89" stroke-width="2" d="M10 19 24 7l13 1-3 10-9 2-1 6-7 1 4 6 13 3 2 6-10 12-4-10-5-3 1-7-11-8ZM56 21l-10 3-5 9 4 5 6-1 2 10 6-12Z"/>
+      <circle cx="32" cy="32" r="26" stroke="#083359" stroke-width="3" fill="none"/>
+      <path d="M14 23q4-8 12-10" fill="none" stroke="white" stroke-linecap="round" stroke-width="4"/>
+    </symbol>
+    <symbol id="shuffle" viewBox="0 0 24 24">
+      <path d="m18 3 3 3-3 3m0 6 3 3-3 3M3 6h2c6 0 8 12 14 12h2M3 18h2q2 0 4-2m6-8q2-2 4-2h2"/>
+    </symbol>
+    <symbol id="target" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/>
+    </symbol>
+    <symbol id="anchor" viewBox="0 0 24 24">
+      <circle cx="12" cy="5" r="3"/><path d="M12 8v14M5 12H2a10 10 0 0 0 20 0h-3M8 10h8"/>
+    </symbol>
+  </svg>
+
   <header class="game-header">
-    <a href="../" class="back-btn"><span>←</span><span>НАЗАД</span></a>
-    <h1 class="game-title">🚢 МОРСКОЙ БОЙ</h1>
+    <a href="../" class="round back-btn" aria-label="Назад к играм" title="Назад к играм">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m8 8-8-8 8-8"/></svg>
+    </a>
+    <h1 class="logo">Морской <span>бой</span></h1>
     <div class="sound-toggles">
-      <button class="sound-btn" id="sfxBtn">🔊</button>
-      <button class="sound-btn" id="musBtn">🎵</button>
+      <button class="round" id="sfxBtn" aria-label="Звуки" title="Звуки"></button>
+      <button class="round" id="musBtn" aria-label="Музыка" title="Музыка"></button>
     </div>
   </header>
 
-  <div id="lobby" class="lobby">
-    <h2>🚢 МОРСКОЙ БОЙ</h2>
-    <p>Потопи вражеский флот!</p>
-    <div style="background:#fff;border-radius:16px;padding:12px 16px;margin:10px auto;max-width:340px;text-align:left;border:3px solid #ffcc00;box-shadow:0 4px 12px rgba(0,0,0,0.15);">
-      <p style="margin:0 0 6px;font-size:0.95rem;"><b>Как играть вдвоём:</b></p>
-      <p style="margin:0 0 4px;font-size:0.9rem;">1️⃣ Игрок 1 нажимает <b>«Создать игру»</b></p>
-      <p style="margin:0 0 4px;font-size:0.9rem;">2️⃣ Появятся 6 цифр — скажи их другу</p>
-      <p style="margin:0;font-size:0.9rem;">3️⃣ Игрок 2 вводит цифры и жмёт <b>«Подключиться»</b></p>
+  <main id="lobby" class="lobby">
+    <div id="modes">
+      <button class="action mint" id="resumeBtn" style="display:none" onclick="if(!loadBS())this.style.display='none'">Продолжить партию</button>
+      <button class="action" onclick="startBot()">
+        <svg aria-hidden="true"><use href="#robot"/></svg>Играть с ботом
+      </button>
+      <button class="action mint" onclick="startLocal()">
+        <svg aria-hidden="true"><use href="#crew"/></svg>Вдвоём на телефоне
+      </button>
+      <button class="action blue" id="onlineBtn">
+        <svg aria-hidden="true"><use href="#world"/></svg>По сети
+      </button>
     </div>
-    <button class="lobby-btn green" id="resumeBtn" style="display:none" onclick="if(!loadBS())this.style.display='none'">▶ ПРОДОЛЖИТЬ ПАРТИЮ</button>
-    <button class="lobby-btn" onclick="createRoom()">🏠 СОЗДАТЬ ИГРУ</button>
-    <div class="or-divider">— ИЛИ —</div>
-    <p>Введи 6 цифр от друга:</p>
-    <input class="code-input" id="joinCode" maxlength="6" placeholder="123456" inputmode="numeric" pattern="[0-9]*" />
-    <br /><button class="lobby-btn green" onclick="joinRoom()">🚀 ПОДКЛЮЧИТЬСЯ</button>
-    <br /><button class="lobby-btn gray" onclick="startBot()">🤖 ИГРАТЬ С БОТОМ</button>
-  </div>
+    <section id="online" hidden>
+      <button class="action" onclick="createRoom()">Создать игру</button>
+      <form onsubmit="joinRoom(); return false">
+        <label for="joinCode">Или введи код от друга</label>
+        <div class="join-row">
+          <input class="code-input" id="joinCode" maxlength="6" minlength="6" required placeholder="123456" inputmode="numeric" pattern="[0-9]{6}" autocomplete="off" />
+          <button class="action mint">Подключиться</button>
+        </div>
+      </form>
+      <button id="leaveOnline">Назад</button>
+    </section>
+  </main>
 
-  <!-- Расстановка -->
-  <div id="setupView" class="game-screen">
+  <main id="setupView" class="game-screen">
+    <h2 class="status-bar">Расстановка кораблей</h2>
+    <div class="grid g8" id="setupGrid" aria-label="Твой флот"></div>
     <div class="setup-bar">
-      <p>🚢 Расставь корабли или нажми «Случайно»</p>
-      <button class="lobby-btn" onclick="randomSetup()">🎲 СЛУЧАЙНО</button>
-      <button class="lobby-btn green" id="readyBtn" onclick="confirmSetup()">✅ ГОТОВ!</button>
+      <button class="action blue" onclick="randomSetup()"><svg class="line" aria-hidden="true"><use href="#shuffle"/></svg>Случайно</button>
+      <button class="action" id="readyBtn" onclick="confirmSetup()">Готов!</button>
     </div>
-    <div class="grid-wrap">
-      <div class="grid g8" id="setupGrid"></div>
-    </div>
-  </div>
+  </main>
 
-  <!-- Бой -->
-  <div id="battleView" class="game-screen">
-    <div class="status-bar" id="status">Ожидание...</div>
+  <main id="battleView" class="game-screen">
+    <div class="status-bar" id="status" role="status">Ожидание...</div>
     <div class="battle-fields">
       <div class="field-box field-enemy">
-        <div class="field-label">💣 СТРЕЛЯЙ СЮДА</div>
-        <div class="grid g8" id="enemyGrid"></div>
+        <div class="field-label"><svg class="line" aria-hidden="true"><use href="#target"/></svg>Флот соперника <b id="enemyShipsLeft">6</b></div>
+        <div class="grid g8" id="enemyGrid" aria-label="Флот соперника"></div>
       </div>
       <div class="field-box field-my">
-        <div class="field-label">🚢 ТВОЙ ФЛОТ</div>
-        <div class="grid g8" id="myGrid"></div>
+        <div class="field-label"><svg class="line" aria-hidden="true"><use href="#anchor"/></svg>Твой флот <b id="myShipsLeft">6</b></div>
+        <div class="grid g8" id="myGrid" aria-label="Твой флот"></div>
       </div>
     </div>
-  </div>
+  </main>
 
-  <div id="netToast" class="net-toast"></div>
+  <dialog id="passScreen" aria-labelledby="passTitle"><h2 id="passTitle"></h2><button id="passReady">Готов</button></dialog>
+  <div id="netToast" class="net-toast" role="status"></div>
 
-  <!-- Результат -->
-  <div class="win-modal" id="winModal">
+  <div class="win-modal" id="winModal" role="dialog" aria-modal="true" aria-labelledby="winTitle">
     <div class="win-box">
-      <h2 class="win-title" id="winTitle">🏆 ПОБЕДА!</h2>
-      <div class="win-stat" id="winStat"></div>
-      <button class="win-btn" onclick="location.reload()">🔁 НОВАЯ ИГРА</button><br />
-      <a href="../" class="win-btn" style="margin-top:10px;">🏠 ДОМОЙ</a>
+      <h2 id="winTitle">Победа!</h2>
+      <div id="winStat"></div>
+      <button class="action" onclick="location.reload()">Новая игра</button>
+      <a href="../">Домой</a>
     </div>
   </div>
 
@@ -241,9 +146,48 @@
     let shotsCount = 0;
     let iConfirmed = false; // флаг: я нажал «Готов»
     let opponentReady = false;
+    let localPlayers = null;
+    let localIndex = 0;
+    let pendingShot = null;
+    let enemySunk = 0;
+    let gameId = 0;
+    let turnTimer = null;
+    const replies = new Map();
+    const playerNames = ['Папа', 'Дима'];
+
+    // У партии только одно отложенное действие: ответ, передача или итог.
+    function cancelTurnTimer() {
+      if (turnTimer) clearTimeout(turnTimer.id);
+      turnTimer = null;
+    }
+
+    function afterTurn(ms, action) {
+      cancelTurnTimer();
+      const ticket = {};
+      turnTimer = ticket;
+      ticket.id = setTimeout(() => {
+        if (ticket !== turnTimer) return;
+        turnTimer = null;
+        action();
+      }, ms);
+    }
 
     /* Полный сброс состояния — вызывается при каждом новом подключении */
     function resetGameState() {
+      gameId++;
+      cancelTurnTimer();
+      window.BearMP?.disconnect();
+      localPlayers = null;
+      localIndex = 0;
+      pendingShot = null;
+      enemySunk = 0;
+      replies.clear();
+      const pass = document.getElementById('passScreen');
+      if (pass?.open) pass.close();
+      for (const id of ['myGrid', 'enemyGrid', 'setupGrid']) {
+        document.getElementById(id).replaceChildren();
+      }
+      onNetStatus('online');
       iConfirmed = false;
       myBoard = emptyBoard();
       myShips = [];
@@ -257,13 +201,12 @@
       opponentReady = false;
       botHits = [];
       if (joinRetry) { clearInterval(joinRetry); joinRetry = null; }
-      clearBS();
       // Сброс UI
       document.getElementById('setupView').classList.remove('show');
       document.getElementById('battleView').classList.remove('show');
       document.getElementById('winModal').classList.remove('show');
       const readyBtn = document.getElementById('readyBtn');
-      if (readyBtn) { readyBtn.textContent = '✅ ГОТОВ!'; readyBtn.disabled = false; }
+      if (readyBtn) { readyBtn.textContent = 'Готов!'; readyBtn.disabled = false; }
     }
 
     function emptyBoard() { return Array.from({length:G}, ()=>Array(G).fill('')); }
@@ -316,6 +259,7 @@
     }
 
     function randomSetup() {
+      if (phase !== 'setup' || iConfirmed) return;
       myBoard = emptyBoard();
       myShips = randomPlace(myBoard);
       renderSetup();
@@ -347,20 +291,25 @@
     }
 
     function confirmSetup() {
+      if (phase !== 'setup' || iConfirmed) return;
+      if (!isBot && !localPlayers && !BearMP.connected) return;
       if (myShips.length === 0) { alert('Сначала расставь корабли!'); return; }
       window.BearSound && BearSound.match();
       iConfirmed = true;
-      if (isBot) {
+      if (localPlayers) {
+        localPlayers[localIndex] = {board: myBoard, ships: myShips, shots: 0};
+        passPhone(1 - localIndex);
+      } else if (isBot) {
         const botBoard = emptyBoard();
         enemyShipsData = randomPlace(botBoard);
         enemyBoard = emptyBoard();
         startBattle();
       } else if (BearMP.connected) {
-        BearMP.send({ type: 'ready' });
         document.getElementById('readyBtn').textContent = '⏳ Ждём соперника...';
         document.getElementById('readyBtn').disabled = true;
+        BearMP.send({ type: 'ready' });
         // Если соперник уже нажал «Готов» — начинаем
-        if (opponentReady) {
+        if (phase === 'setup' && opponentReady) {
           BearMP.send({ type: 'bothReady' });
           startBattle();
         }
@@ -369,28 +318,43 @@
 
     /* ===== БОЙ ===== */
     function startBattle() {
+      if (phase !== 'setup' || !iConfirmed || (!isBot && !opponentReady)) return;
+      if (joinRetry) { clearInterval(joinRetry); joinRetry = null; }
       phase = 'battle';
+      document.getElementById('setupGrid').replaceChildren();
       document.getElementById('setupView').classList.remove('show');
       document.getElementById('battleView').classList.add('show');
       shotsCount = 0;
       myTurn = isHost || isBot;
-      // Инициализируем вражескую доску если ещё не было
-      if (!enemyBoard.length || enemyBoard.length !== G) enemyBoard = emptyBoard();
       renderMyGrid();
       renderEnemyGrid();
       updateStatus();
+      saveBS();
+    }
+
+    function updateCounters() {
+      const counters = {
+        shotsCount,
+        myShipsLeft: myShips.filter(s => s.hits < s.len).length,
+        enemyShipsLeft: enemyShipsData
+          ? enemyShipsData.filter(s => s.hits < s.len).length
+          : SHIP_SIZES.length - enemySunk,
+      };
+      for (const [id, value] of Object.entries(counters)) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = String(value);
+      }
     }
 
     function updateStatus() {
+      updateCounters();
       const el = document.getElementById('status');
       if (phase === 'end') return;
       if (myTurn) {
-        el.textContent = '💣 ТВОЙ ВЫСТРЕЛ!';
-        el.style.color = '#39ff14';
+        el.textContent = localPlayers ? playerNames[localIndex] + ', твой выстрел!' : '💣 ТВОЙ ВЫСТРЕЛ!';
         el.classList.remove('waiting');
       } else {
-        el.textContent = isBot ? '🤖 Бот стреляет...' : '⏳ Ход соперника...';
-        el.style.color = '#ffcc00';
+        el.textContent = isBot ? '🤖 Бот стреляет...' : pendingShot ? 'Ждём результат...' : '⏳ Ход соперника...';
         el.classList.add('waiting');
       }
     }
@@ -468,34 +432,50 @@
           else if (v === 'H') cls += ' hit';
           else if (v === 'K') cls += ' sunk';
           c.className = cls;
-          c.onclick = () => fireAt(x, y);
+          c.onclick = () => {
+            if (c.parentNode === el) fireAt(x, y);
+          };
           el.appendChild(c);
         }
       }
     }
 
     /* ===== СТРЕЛЬБА ===== */
+    function validCell(x, y) {
+      return Number.isInteger(x) && Number.isInteger(y) && x >= 0 && x < G && y >= 0 && y < G;
+    }
+
     function fireAt(x, y) {
-      if (!myTurn || phase !== 'battle') return;
-      if (enemyBoard[y][x] !== '') return; // уже стреляли
+      if (!myTurn || phase !== 'battle' || !validCell(x, y)) return;
+      const cell = enemyBoard[y][x];
+      if (cell !== '' && cell !== 'S') return;
+      if (!isBot && !localPlayers && !BearMP.connected) return;
+
+      // Закрываем ход до звука, перерисовки и отправки сообщения.
+      myTurn = false;
       shotsCount++;
-
-      if (isBot) {
-        // Проверяем напрямую
-        const result = checkHit(x, y, enemyShipsData);
-        applyShot('enemy', x, y, result);
-
-        if (result.gameOver) return endGame(true);
-        if (result.type === 'miss') {
-          myTurn = false;
-          updateStatus();
-          setTimeout(botFire, 800 + Math.random() * 600);
-        }
-        // При попадании — стреляем снова
-      } else {
-        BearMP.send({ type: 'fire', x, y });
-        myTurn = false;
+      if (!isBot && !localPlayers) {
+        pendingShot = {type: 'fire', x, y};
         updateStatus();
+        BearMP.send(pendingShot);
+        return;
+      }
+
+      const result = checkHit(x, y, enemyShipsData);
+      applyShot('enemy', x, y, result);
+      if (result.gameOver) return endGame(true);
+      if (localPlayers) {
+        localPlayers[localIndex].shots = shotsCount;
+        document.getElementById('myGrid').replaceChildren();
+        document.getElementById('status').classList.add('waiting');
+        updateCounters();
+        document.getElementById('status').textContent =
+          {miss: 'Мимо!', hit: 'Попадание!', sunk: 'Потоплен!'}[result.type];
+        afterTurn(650, () => passPhone(1 - localIndex));
+      } else {
+        updateStatus();
+        saveBS();
+        scheduleBot();
       }
     }
 
@@ -515,81 +495,32 @@
     }
 
     function applyShot(whose, x, y, result) {
-      const board = whose === 'enemy' ? enemyBoard : myBoard;
-      const gridEl = whose === 'enemy' ? 'enemyGrid' : 'myGrid';
-
-      if (result.type === 'miss') {
-        board[y][x] = 'M';
-        addEffect(gridEl, x, y, 'splash');
-        window.BearSound && BearSound.blocked();
-      } else if (result.type === 'hit') {
-        board[y][x] = 'H';
-        addEffect(gridEl, x, y, 'explosion');
-        playExplosion();
-      } else if (result.type === 'sunk') {
-        // Отмечаем все клетки корабля как потопленные
-        if (result.ship) {
-          result.ship.cells.forEach(c => { board[c.y][c.x] = 'K'; });
-        } else {
-          board[y][x] = 'K';
-        }
-        addEffect(gridEl, x, y, 'explosion');
-        playExplosion();
-        setTimeout(() => playSunk(), 300);
+      const enemy = whose === 'enemy';
+      const board = enemy ? enemyBoard : myBoard;
+      board[y][x] = {miss: 'M', hit: 'H', sunk: 'K'}[result.type];
+      if (result.type === 'sunk') {
+        for (const cell of result.ship?.cells || []) board[cell.y][cell.x] = 'K';
+        if (enemy && !enemyShipsData) enemySunk++;
       }
 
-      if (whose === 'enemy') renderEnemyGrid();
+      // Сначала создаём новые клетки, иначе перерисовка сотрёт эффект.
+      if (enemy) renderEnemyGrid();
       else renderMyGrid();
-      saveBS();
-    }
-
-    function addEffect(gridId, x, y, type) {
-      const grid = document.getElementById(gridId);
-      const cells = grid.querySelectorAll('.gcell');
-      const cell = cells[y * G + x];
-      if (!cell) return;
-      const eff = document.createElement('div');
-      eff.className = type;
-      cell.appendChild(eff);
-      setTimeout(() => eff.remove(), 600);
-    }
-
-    /* ===== ЗВУКИ МОРСКОГО БОЯ ===== */
-    function playExplosion() {
-      if (!window.BearSound || !BearSound.sfxEnabled) return;
-      const ctx = BearSound._ctx();
-      // Белый шум с затуханием — как взрыв
-      const buf = ctx.createBuffer(1, ctx.sampleRate * 0.3, ctx.sampleRate);
-      const data = buf.getChannelData(0);
-      for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, 2);
-      const src = ctx.createBufferSource();
-      src.buffer = buf;
-      const gain = ctx.createGain();
-      gain.gain.setValueAtTime(0.35, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(2000, ctx.currentTime);
-      filter.frequency.exponentialRampToValueAtTime(200, ctx.currentTime + 0.3);
-      src.connect(filter).connect(gain).connect(ctx.destination);
-      src.start();
-      // Плюс низкий "бум"
-      BearSound._tone(80, 0.25, 'sine', 0.3);
-    }
-
-    function playSunk() {
-      if (!window.BearSound || !BearSound.sfxEnabled) return;
-      // Потопление: нисходящий тон + шум
-      [400, 300, 200, 120].forEach((f, i) => setTimeout(() => {
-        BearSound._tone(f, 0.15, 'sawtooth', 0.25);
-      }, i * 100));
+      try { window.NavalFX?.shot(whose, x, y, result.type); }
+      catch (error) { console.warn('Не удалось воспроизвести выстрел', error); }
     }
 
     /* ===== БОТ ===== */
     let botHits = []; // помнит попадания для добивания
 
+    function scheduleBot() {
+      if (isBot && phase === 'battle' && !myTurn && !turnTimer) {
+        afterTurn(800 + Math.random() * 600, botFire);
+      }
+    }
+
     function botFire() {
-      if (phase !== 'battle') return;
+      if (!isBot || myTurn || phase !== 'battle' || turnTimer) return;
       let x, y;
 
       // Если есть незавершённые попадания — добиваем
@@ -620,15 +551,9 @@
       }
 
       if (result.gameOver) return endGame(false);
-
-      if (result.type === 'miss') {
-        myTurn = true;
-        updateStatus();
-        // оба поля видны одновременно
-      } else {
-        // Попадание — бот стреляет ещё
-        setTimeout(botFire, 600 + Math.random() * 400);
-      }
+      myTurn = true;
+      updateStatus();
+      saveBS();
     }
 
     function botSmartTarget() {
@@ -668,52 +593,97 @@
     }
     function saveBS() {
       if (!isBot || phase !== 'battle') return;
-      const state = {
-        myBoard, myShips, enemyBoard,
-        enemyShipsEnc: obfuscate(JSON.stringify(enemyShipsData)),
-        myTurn, shotsCount, botHits, phase,
-      };
-      localStorage.setItem('bear_bs', JSON.stringify(state));
-    }
-    function loadBS() {
-      const s = localStorage.getItem('bear_bs');
-      if (!s) return false;
       try {
-        const d = JSON.parse(s);
-        if (d.phase !== 'battle' || !d.enemyShipsEnc) return false;
-        isBot = true; isHost = true;
-        myBoard = d.myBoard; myShips = d.myShips;
-        enemyBoard = d.enemyBoard;
-        enemyShipsData = JSON.parse(deobfuscate(d.enemyShipsEnc));
-        myTurn = d.myTurn; shotsCount = d.shotsCount; botHits = d.botHits || [];
-        document.getElementById('lobby').style.display = 'none';
-        document.getElementById('setupView').classList.remove('show');
-        document.getElementById('battleView').classList.add('show');
-        phase = 'battle';
-        renderMyGrid(); renderEnemyGrid(); updateStatus(); saveBS();
-        if(!myTurn) setTimeout(botFire, 800);
-        return true;
-      } catch(e) { localStorage.removeItem('bear_bs'); return false; }
+        localStorage.setItem('bear_bs', JSON.stringify({
+          version: 2, myBoard, myShips, enemyBoard, myTurn, shotsCount, botHits, phase,
+          enemyShipsEnc: obfuscate(JSON.stringify(enemyShipsData)),
+        }));
+      } catch { clearBS(); }
     }
-    function clearBS() { localStorage.removeItem('bear_bs'); }
+
+    function validFleet(board, ships, mine) {
+      if (!Array.isArray(board) || board.length !== G || !board.every(row =>
+        Array.isArray(row) && row.length === G && row.every(v => ['', 'S', 'H', 'K', 'M'].includes(v))
+      )) return false;
+      if (!Array.isArray(ships) || ships.length !== SHIP_SIZES.length) return false;
+      const layout = emptyBoard();
+      for (const [i, ship] of ships.entries()) {
+        const {x, y, len, dir} = ship;
+        if (len !== SHIP_SIZES[i] || !validCell(x, y) || ![0, 1].includes(dir) ||
+            !canPlace(layout, x, y, len, dir)) return false;
+        ship.cells = placeShip(layout, x, y, len, dir).cells;
+        ship.hits = ship.cells.filter(c => ['H', 'K'].includes(board[c.y][c.x])).length;
+        const hits = ship.hits === len ? 'K' : 'H';
+        if (ship.cells.some(c => ![hits, mine ? 'S' : ''].includes(board[c.y][c.x]))) return false;
+      }
+      return ships.some(s => s.hits < s.len) &&
+        board.every((row, y) => row.every((v, x) => layout[y][x] || v === '' || v === 'M'));
+    }
+
+    function loadBS() {
+      let d, fleet;
+      try {
+        d = JSON.parse(localStorage.getItem('bear_bs'));
+        if (d?.phase !== 'battle' || typeof d.myTurn !== 'boolean') return false;
+        fleet = JSON.parse(deobfuscate(d.enemyShipsEnc));
+        if (!validFleet(d.myBoard, d.myShips, true) || !validFleet(d.enemyBoard, fleet, false)) {
+          clearBS();
+          return false;
+        }
+      } catch { clearBS(); return false; }
+      resetGameState();
+      isBot = isHost = iConfirmed = true;
+      myBoard = d.myBoard;
+      myShips = d.myShips;
+      enemyBoard = d.enemyBoard;
+      enemyShipsData = fleet;
+      shotsCount = enemyBoard.flat().filter(Boolean).length;
+      // В старой версии сохранялся стрелявший, а не следующий игрок.
+      myTurn = d.version === 2 || !shotsCount ? d.myTurn : !d.myTurn;
+      botHits = myShips.flatMap(s => s.cells.filter(c => myBoard[c.y][c.x] === 'H'));
+      document.getElementById('lobby').style.display = 'none';
+      document.getElementById('battleView').classList.add('show');
+      phase = 'battle';
+      renderMyGrid();
+      renderEnemyGrid();
+      updateStatus();
+      saveBS();
+      scheduleBot();
+      return true;
+    }
+
+    function clearBS() {
+      try { localStorage.removeItem('bear_bs'); } catch { /* Хранилище недоступно. */ }
+      document.getElementById('resumeBtn').style.display = 'none';
+    }
+
+    // При возврате из истории браузера восстанавливаем ровно один ответ.
+    window.addEventListener('pagehide', () => {
+      if (isBot && phase === 'battle') cancelTurnTimer();
+    });
+    window.addEventListener('pageshow', scheduleBot);
 
     function endGame(iWon) {
-      clearBS();
+      if (phase !== 'battle') return;
+      if (isBot) clearBS();
       phase = 'end';
+      myTurn = false;
+      pendingShot = null;
+      updateCounters();
       const title = document.getElementById('winTitle');
       const stat = document.getElementById('winStat');
       if (iWon) {
-        title.textContent = '🏆 ПОБЕДА!';
-        stat.textContent = `Ты потопил весь флот за ${shotsCount} выстрелов!`;
+        title.textContent = localPlayers ? 'Победил ' + playerNames[localIndex] + '!' : '🏆 ПОБЕДА!';
+        stat.textContent = 'Весь флот потоплен! Выстрелов: ' + shotsCount;
         window.BearSound && BearSound.win();
       } else {
         title.textContent = '💥 ПОРАЖЕНИЕ';
         stat.textContent = isBot ? 'Бот потопил твой флот!' : 'Соперник потопил твой флот!';
         window.BearSound && BearSound.lose();
       }
-      document.getElementById('status').textContent = iWon ? '🏆 ПОБЕДА!' : '💥 ПОРАЖЕНИЕ';
+      document.getElementById('status').textContent = title.textContent;
       document.getElementById('status').classList.remove('waiting');
-      setTimeout(() => document.getElementById('winModal').classList.add('show'), 500);
+      afterTurn(500, () => document.getElementById('winModal').classList.add('show'));
     }
 
     /* ===== МУЛЬТИПЛЕЕР (MQTT через BearMP) ===== */
@@ -724,108 +694,185 @@
       else if (s === 'offline') { t.className = 'net-toast err show'; t.textContent = '📡 Нет связи с сервером'; }
       else if (s === 'online') { t.className = 'net-toast'; t.textContent = ''; }
     }
-    async function createRoom() {
+    let joinRetry = null;
+    document.getElementById('leaveOnline')?.addEventListener('click', () => {
+      if (phase === 'lobby') resetGameState();
+    });
+
+    async function connectRoom(code, role) {
       resetGameState();
-      BearMP.disconnect();
-      const code = BearMP.generateCode();
-      isHost = true;
+      const session = gameId;
+      isHost = role === 'host';
       try {
-        await BearMP.connect(code, 'host', handleData, onNetStatus);
-        document.getElementById('lobby').innerHTML = `
-          <h2>🏠 КОМНАТА СОЗДАНА</h2>
-          <p>Скажи другу эти цифры:</p>
-          <div class="code-display">${code}</div>
-          <p class="waiting">Ожидание игрока 2...</p>
-          <div style="background:#c8e6c9;color:#1b5e20;padding:4px 12px;border-radius:12px;display:inline-block;margin:6px 0;font-family:Nunito,sans-serif;font-weight:700;font-size:.85rem">✅ Подключено к серверу</div>
-          <p style="color:#888;font-size:.85rem;margin-top:8px">Друг вводит цифры и нажимает «Подключиться»</p>
-        `;
+        await BearMP.connect(code, role,
+          data => { if (session === gameId) handleData(data); },
+          status => {
+            if (session !== gameId) return;
+            onNetStatus(status);
+            if (status === 'online') {
+              if (pendingShot) BearMP.send(pendingShot);
+              if (phase === 'setup' && iConfirmed) BearMP.send({type: 'ready'});
+            }
+          });
+        return session === gameId && phase === 'lobby';
       } catch (e) {
-        alert('❌ ' + e.message);
+        if (session === gameId) {
+          resetGameState();
+          alert(e.message);
+        }
+        return false;
       }
     }
 
-    let joinRetry = null;
+    async function createRoom() {
+      const code = BearMP.generateCode();
+      if (!await connectRoom(code, 'host')) return;
+      document.getElementById('lobby').innerHTML = `
+        <h2>Комната создана</h2>
+        <p>Скажи другу эти цифры:</p>
+        <div class="code-display">${code}</div>
+        <p class="waiting">Ждём второго игрока...</p>
+        <button class="action" onclick="location.reload()">Назад</button>
+      `;
+    }
+
     async function joinRoom() {
       const code = document.getElementById('joinCode').value.trim();
-      if (!code || code.length !== 6) { alert('Введи 6 цифр!'); return; }
-      resetGameState();
-      BearMP.disconnect();
-      try {
-        await BearMP.connect(code, 'guest', handleData, onNetStatus);
-        // Повторяем join каждые 2с пока хост не ответит
-        BearMP.send({ type: 'join' });
-        joinRetry = setInterval(() => BearMP.send({ type: 'join' }), 2000);
-        showSetup();
-      } catch (e) {
-        alert('❌ ' + e.message);
-      }
+      if (!/^\d{6}$/.test(code)) { alert('Введи 6 цифр!'); return; }
+      if (!await connectRoom(code, 'guest')) return;
+      showSetup();
+      const session = gameId;
+      joinRetry = setInterval(() => {
+        if (session === gameId && phase === 'setup') BearMP.send({type: 'join'});
+      }, 2000);
+      BearMP.send({type: 'join'});
     }
 
     function handleData(data) {
-      if (data.type === 'join') {
-        BearMP.send({ type: 'host_ack' });
-        try {
-          if (phase === 'lobby' || !document.getElementById('setupView').classList.contains('show')) {
-            showSetup();
-          }
-        } catch(e) { console.error(e); }
+      if (!data || isBot || localPlayers) return;
+      if (data.type === 'join' && isHost && ['lobby', 'setup'].includes(phase)) {
+        if (phase === 'lobby') showSetup();
+        BearMP.send({type: 'host_ack'});
+        if (iConfirmed) BearMP.send({type: 'ready'});
+        return;
       }
-      if (data.type === 'host_ack') {
-        // Гость: хост подтвердил — прекращаем retry
-        if (joinRetry) { clearInterval(joinRetry); joinRetry = null; }
+      if (data.type === 'host_ack' && !isHost && joinRetry) {
+        clearInterval(joinRetry);
+        joinRetry = null;
+        if (phase === 'setup' && iConfirmed) BearMP.send({type: 'ready'});
+        return;
       }
-      if (data.type === 'ready') {
+      if (phase === 'setup' && (data.type === 'ready' || data.type === 'bothReady')) {
         opponentReady = true;
         if (iConfirmed) {
-          BearMP.send({ type: 'bothReady' });
           startBattle();
+          if (data.type === 'ready') BearMP.send({type: 'bothReady'});
         }
+        return;
       }
-      if (data.type === 'bothReady') {
-        startBattle();
+      const {x, y} = data;
+      if (!validCell(x, y)) return;
+      const key = y * G + x;
+      // При повторной доставке отвечаем тем же результатом, даже после победы.
+      if (data.type === 'fire' && replies.has(key)) {
+        BearMP.send(replies.get(key));
+        return;
       }
+      if (phase !== 'battle') return;
       if (data.type === 'fire') {
-        // Защита от дублей MQTT QoS 1
-        const cv = myBoard[data.y] && myBoard[data.y][data.x];
-        if (cv === 'H' || cv === 'K' || cv === 'M') return;
-        const result = checkHit(data.x, data.y, myShips);
-        applyShot('my', data.x, data.y, result);
-        BearMP.send({ type: 'result', x: data.x, y: data.y, result: result.type, ship: result.ship ? { cells: result.ship.cells } : null, gameOver: result.gameOver || false });
-        if (result.gameOver) {
-          endGame(false);
-        } else if (result.type === 'miss') {
-          myTurn = true;
-          updateStatus();
+        if (myTurn || pendingShot || !['', 'S'].includes(myBoard[y][x])) return;
+        const result = checkHit(x, y, myShips);
+        const reply = {type: 'result', x, y, result: result.type,
+          ship: result.ship ? {cells: result.ship.cells} : null, gameOver: !!result.gameOver};
+        replies.set(key, reply);
+        applyShot('my', x, y, result);
+        myTurn = result.type === 'miss';
+        BearMP.send(reply);
+        if (result.gameOver) return endGame(false);
+        updateStatus();
+      } else if (data.type === 'result') {
+        if (pendingShot?.x !== x || pendingShot.y !== y ||
+            !['hit', 'miss', 'sunk'].includes(data.result)) return;
+        if (data.result === 'sunk' && data.ship) {
+          const cells = data.ship.cells;
+          if (!Array.isArray(cells) || cells.length > SHIP_SIZES[0] ||
+              !cells.some(c => c?.x === x && c?.y === y) ||
+              !cells.every(c => validCell(c?.x, c?.y) &&
+                ((c.x === x && c.y === y) || enemyBoard[c.y][c.x] === 'H'))) return;
         }
-      }
-      if (data.type === 'result') {
-        const r = { type: data.result, ship: data.ship };
-        applyShot('enemy', data.x, data.y, r);
-        if (data.gameOver) {
-          endGame(true);
-        } else if (data.result === 'miss') {
-          // Промах — ход переходит
-        } else {
-          myTurn = true;
-          updateStatus();
-        }
+        pendingShot = null;
+        applyShot('enemy', x, y, {type: data.result, ship: data.ship});
+        if (data.gameOver) return endGame(true);
+        // Старые сетевые клиенты передают ход только при промахе.
+        myTurn = data.result !== 'miss';
+        updateStatus();
       }
     }
 
     function showSetup() {
       phase = 'setup';
+      iConfirmed = false;
       document.getElementById('lobby').style.display = 'none';
-      document.getElementById('setupView').classList.add('show');
+      const view = document.getElementById('setupView');
+      view.classList.add('show');
+      const heading = view.querySelector('h2');
+      if (heading) heading.textContent = localPlayers
+        ? playerNames[localIndex] + ', расставь корабли' : 'Расстановка кораблей';
       randomSetup();
     }
 
     function startBot() {
       resetGameState();
-      BearMP.disconnect();
+      clearBS();
       isBot = true;
       isHost = true;
       showSetup();
     }
+
+    /* ===== ДВА ИГРОКА НА ОДНОМ ТЕЛЕФОНЕ ===== */
+    function startLocal() {
+      resetGameState();
+      localPlayers = [];
+      document.getElementById('lobby').style.display = 'none';
+      passPhone(0);
+    }
+
+    function passPhone(next) {
+      phase = 'pass';
+      myTurn = false;
+      localIndex = next;
+      // Даже под прозрачным окном или при его закрытии поля пусты.
+      for (const id of ['myGrid', 'enemyGrid', 'setupGrid']) {
+        document.getElementById(id).replaceChildren();
+      }
+      document.getElementById('setupView').classList.remove('show');
+      document.getElementById('battleView').classList.remove('show');
+      const player = next === 0 ? 'папе' : 'Диме';
+      document.getElementById('passTitle').textContent =
+        'Передай телефон ' + player + (localPlayers[next] ? '. Твой ход!' : '. Расстановка кораблей');
+      document.getElementById('passScreen').showModal();
+    }
+
+    document.getElementById('passScreen').addEventListener('cancel', event => event.preventDefault());
+    document.getElementById('passReady').addEventListener('click', () => {
+      if (phase !== 'pass' || !localPlayers) return;
+      document.getElementById('passScreen').close();
+      const me = localPlayers[localIndex];
+      if (!me) return showSetup();
+      const other = localPlayers[1 - localIndex];
+      myBoard = me.board;
+      myShips = me.ships;
+      shotsCount = me.shots;
+      // Оба игрока используют одну доску для данного флота. На чужой видны только выстрелы.
+      enemyBoard = other.board;
+      enemyShipsData = other.ships;
+      phase = 'battle';
+      myTurn = true;
+      document.getElementById('battleView').classList.add('show');
+      renderMyGrid();
+      renderEnemyGrid();
+      updateStatus();
+    });
 
     /* Кнопки звука */
     function refreshSoundBtns() {
@@ -839,7 +886,11 @@
     document.getElementById('musBtn').addEventListener('click', () => { BearSound.toggleMusic(); refreshSoundBtns(); });
     window.addEventListener('load', () => {
       setTimeout(refreshSoundBtns, 100);
-      if(localStorage.getItem('bear_bs')) document.getElementById('resumeBtn').style.display='inline-block';
+      try {
+        if (phase === 'lobby' && localStorage.getItem('bear_bs')) {
+          document.getElementById('resumeBtn').style.display = 'inline-block';
+        }
+      } catch { /* Можно играть и без сохранения. */ }
     });
   </script>
 </body>

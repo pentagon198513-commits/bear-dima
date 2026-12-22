@@ -17,6 +17,36 @@
 #tankActions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
 #tankActions button{background:#fffef3;color:#03383e;box-shadow:0 4px #a86527;font-size:18px;min-height:54px;flex:auto;padding:8px}
 #tankActions button.special,#tankActions [aria-pressed=true]{background:#ffdd4e}
+.fish-art.gift-art,#kFish[data-gift=true]{background-image:url(gift-fish.webp);background-size:300% 200%}
+#kFish[data-gift=true].roasted{background-image:url(kitchen/gift-roast.webp)}
+.bait-art.gift-art{background-image:url(gift-baits.webp)}
+#tankActions .open-gifts{flex-basis:100%}
+.gift-grid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:9px;align-content:center}
+.gift-grid button{display:grid;align-content:center;justify-items:center;gap:3px;background:#fffef3ed;box-shadow:0 3px #ab6b31;padding:4px;line-height:1.1}
+.gift-grid button:disabled{background:#e2eee8cf;color:#496461;box-shadow:none}
+.gift-grid button>span{display:flex;align-items:center}
+.gift-grid .bait-art{width:min(52px,6dvh)}
+.gift-grid .fish-art{width:min(100px,10dvh)}
+.gift-grid small{color:#006552;font-size:15px}
+#baitList .prize-bait{background:#fff1b1}
+#baitList.expanded button{padding:3px;font-size:15px}
+#baitList.expanded .bait-art{width:48px}
+#baitBtn b{overflow-wrap:anywhere}
+@media(max-height:700px){
+  #baitList.expanded{position:relative;max-height:41dvh;overflow-y:auto;overscroll-behavior:contain;gap:4px}
+  #baitList.expanded button{padding:0;font-size:14px}
+  #baitList.expanded .bait-art{width:30px}
+  .gift-grid button{font-size:16px}
+}
+@media(orientation:landscape) and (max-height:500px){
+  #baitList.expanded{max-height:66dvh}
+  .gift-grid{gap:5px}
+  .gift-grid button{font-size:14px}
+  .gift-grid small{font-size:13px}
+  .gift-grid .fish-art{width:41px}
+  .gift-grid .bait-art{width:32px}
+  #tankActions .open-gifts{min-height:40px}
+}
 #tankActions button:disabled{background:#d3e4de;color:#36545a}
 #tankActions .bobber{display:grid;justify-items:center;align-content:center;gap:6px;font-size:16px;padding-top:21px}
 .bobber::before{content:'';width:30px;height:37px;border-radius:50%;background:linear-gradient(transparent 52%,white 52% 66%,transparent 66%),radial-gradient(circle at 30% 25%,white,var(--tone) 40%,var(--shade));box-shadow:0 -16px 0 -12px #313d47,0 -24px 0 -12px var(--tone),0 3px 4px #00283744}
