@@ -87,6 +87,9 @@ for (const file of ['index.html', ...fs.readdirSync(path.join(root, 'games')).fi
 
 const fishing = loadGame('games/fishing.html', `{
   missedBite, update, loop, doCatch, resize, hookIt, reelTap,
+  crank:()=>crankAngle,
+  catchSize:()=>liftPose.size,
+  shoreSize:()=>shoreSize(currentFish),
   species:FishingSpecies, baits:FishingBait, logbook, pickFish, toReady, startCharge,
   bite() { currentFish=mkFish(FISH[0]); phase='bite'; biteEndTime=1; },
   catchFish(junk=false) { currentFish=mkFish(FISH.find(f=>!!f.junk===junk)); score=20; doCatch(); },
@@ -157,9 +160,12 @@ for(const fps of [30,60,120]){
       assert.ok(after.x>=22 && after.x<=(fps===30?320:390)-22,'Поплавок должен оставаться на экране');
     }
     assert.equal(fishing.api.phase(),'pulling',fish.name+': должна вылавливаться при спокойной ловле, '+fps+' кадров/с '+JSON.stringify(fishing.api.stats()));
+    assert.ok(fishing.api.catchSize()>=fishing.api.shoreSize()*.99,'Улов не мельчает на выходе из воды');
+    const initialSize=fishing.api.catchSize();
     assert.ok(fishing.api.stats().elapsed>=species.profiles[fish.id].minFight*1000);
     for(let step=0;step<fps*3 && fishing.api.phase()==='pulling';step++) fishing.step(1000/fps);
     assert.equal(fishing.api.phase(),'catch',fish.name+': должен появиться улов');
+    assert.ok(fishing.api.catchSize()>initialSize,'Поднятая рыба становится крупнее');
     assert.equal(fishing.elements.get('revealBehavior').textContent,species.profiles[fish.id].note);
   }
 }
@@ -214,11 +220,13 @@ button.listeners.touchstart({preventDefault(){}});
 const distance=fishing.api.stats().remaining;
 fishing.step(600);
 assert.ok(fishing.api.stats().remaining<distance);
+assert.ok(fishing.api.crank()>0,'При удержании ручка вращается');
 const untilRun=fishing.api.deadlines()[2]-fishing.time();
 fishing.step(untilRun-450);
 assert.match(fishing.elements.get('fightTip').textContent,/Скоро рывок/);
 assert.equal(label.textContent,'Отпусти');
 const warningState=fishing.api.stats();
+const pausedAngle=fishing.api.crank();
 fishing.step(400);
 assert.ok(fishing.api.stats().tension<=warningState.tension);
 assert.equal(fishing.api.stats().remaining,warningState.remaining);
@@ -227,8 +235,17 @@ button.listeners.touchend({preventDefault(){}});
 fishing.step();
 assert.equal(label.textContent,'Жди');
 assert.equal(fishing.api.stats().inRun,true);
+assert.equal(fishing.api.crank(),pausedAngle,'Рывок рыбы не прокручивает ручку');
 fishing.step(3200);
 assert.equal(label.textContent,'Тяни');
+assert.equal(fishing.api.crank(),pausedAngle,'На паузе ручка неподвижна');
+button.listeners.touchstart({preventDefault(){}});
+fishing.step(250);
+button.listeners.touchend({preventDefault(){}});
+const released=fishing.api.crank();
+assert.ok(released>pausedAngle,'Подмотка продолжается');
+fishing.step(180);
+assert.equal(fishing.api.crank(),released,'При отпускании ручка останавливается сразу');
 fishing.api.toReady();
 fishing.elements.get('vibrate').listeners.click();
 fishing.vibrations.length=0;

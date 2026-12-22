@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0a3a5c" />
   <title>🎣 Рыбалка — Симулятор</title>
   <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
-  <link rel="stylesheet" href="fishing.css?v=1222c">
+  <link rel="stylesheet" href="fishing.css?v=1222e">
   <link rel="stylesheet" href="kitchen/kitchen.css?v=1218s">
   <link rel="stylesheet" href="fishing-gold.css?v=1222">
   <!-- Загружаем крупные иллюстрации за время ловли, уступая очередь озеру и рыбам. -->
@@ -135,7 +135,7 @@
 </main>
 <script src="fishing-species.js?v=1222c"></script>
 <script src="fishing-bait.js?v=1222"></script>
-<script src="fishing-fight.js?v=1222"></script>
+<script src="fishing-fight.js?v=1222e"></script>
 <script src="fishing-audio.js?v=1222d"></script>
 <script src="fishing-journal.js?v=1222"></script>
 <script src="fishing-gold.js?v=1222"></script>
@@ -163,7 +163,8 @@ let nibbleStartTime=0, biteStartTime=0, nibbleStage=-1, nibblePulse=-1;
 let previousFish='';
 let currentFish=null, visibleFish=[];
 let tensionPct=30, fight=null, fightEndTime=0;
-let holding=false, nextTurn=Infinity, runHint=false, pulseAt=0, spool=0;
+let holding=false, nextTurn=Infinity, runHint=false, pulseAt=0;
+let crankAngle=0;
 const shore=document.getElementById('shore');
 const distanceLabel=document.getElementById('meters');
 const progress=document.getElementById('progress');
@@ -174,10 +175,10 @@ let lastTime=performance.now(), waterTime=0;
 let splashTime=-999, splashX=0, splashY=0;
 let castFlightStart=0, castFlightDur=700;
 let castStartX=0, castStartY=0;
-// Pulling phase (fish on hook coming out of water)
-let pullStart=0, pullDur=2400;
+// Подъём рыбы начинается с её последнего положения под водой.
+let pullStart=0, pullDur=2700;
 let pullStartX=0, pullStartY=0;
-let pullEndX=0, pullEndY=0;
+let pullAngle=0, pullSide=1, pullRatio=1, liftPose=null;
 let pullSplashed=false;
 let fishWag = 0;
 let hiddenAt = null;
@@ -211,7 +212,6 @@ function resize(){
   floatTargetX*=scaleX; floatTargetY*=scaleY;
   castStartX*=scaleX; castStartY*=scaleY;
   pullStartX*=scaleX; pullStartY*=scaleY;
-  pullEndX*=scaleX; pullEndY*=scaleY;
   splashX*=scaleX; splashY*=scaleY;
   visibleFish.forEach(f=>{
     f.x*=scaleX; f.y*=scaleY;
@@ -431,7 +431,7 @@ function hookIt(keepPressed=false){
   visibleFish=[];
   tensionPct=24;
   fightStartTime=fightUpdatedAt=performance.now();
-  spool=0;
+  crankAngle=0;
   fightEndTime=fightStartTime+60000+currentFish.diff*15000;
   nextFishRunTime=fightStartTime+between(currentFish.profile.rest)*.68;
   lastReelTapAt=-Infinity;
@@ -472,7 +472,8 @@ function wind(now){
     return;
   }
   fight.left=Math.max(0,fight.left-fight.turn);
-  fight.spool+=1.38;
+  // Короткое нажатие тоже сдвигает ручку, даже если палец сразу убрали.
+  if(!holding) crankAngle+=.23;
   tensionPct+=3.15*fight.load;
   play('reel');
 }
@@ -502,6 +503,11 @@ function advanceFight(now){
     }
     const running=cursor<fishRunUntil;
     const end=Math.min(now,running?fishRunUntil:nextFishRunTime,holding?nextTurn:Infinity);
+    // Вращение только на активном участке подмотки. Фрикцион отдаёт леску без обратного хода ручки.
+    if(holding && !running && tensionPct<56 && !(runHint && tensionPct>31)){
+      const winding=Math.max(0,Math.min(end,nextFishRunTime-runWarningMs)-cursor);
+      crankAngle+=winding*.0058;
+    }
     if(running) tensionPct+=FishingFight.run(fight,profile,cursor,end);
     else tensionPct=Math.max(0,tensionPct-(end-cursor)/1000*profile.recovery);
     cursor=end;
@@ -550,15 +556,15 @@ function fightDisplay(now){
   }
 }
 function startPulling(){
+  const pose=swimmingPose();
+  pullStartX=pose.x; pullStartY=pose.y;
+  pullAngle=pose.angle; pullSide=pose.side; pullRatio=pose.size/shoreSize(currentFish);
   phase='pulling';
   finishFight();
-  setBanner('🎣 Вытаскиваем!', 'success');
-  // Start at current float pos, end at rod tip
-  const tip = getRodTip();
-  pullStartX = floatX; pullStartY = floatY;
-  pullEndX = tip.x - 20; pullEndY = tip.y + 60; // hang below tip
+  setBanner('Вытаскиваем!', 'success',900);
   pullStart = performance.now();
   pullSplashed = false;
+  liftFish(0);
 }
 function doCatch(){
   phase='catch';
@@ -670,6 +676,8 @@ cv.addEventListener('click', e=>{ if(phase==='bite') hookIt(); });
 // ============== ROD POSITION ==============
 const rodGrip = new Image();
 rodGrip.src = 'rod-grip.webp?v=1222b';
+const reelHand=new Image();
+reelHand.src='reel-hand.webp';
 
 function getHandle(){
   // В исходном рисунке 512 на 768 ось проходит через x=250, ладонь держит рукоять на y=350.
@@ -684,23 +692,24 @@ function getHandle(){
   const swing = flight ? Math.sin(Math.PI*Math.min(1,t*1.6)) : 0;
   const load = phase==='fight' ? Math.min(1,.22+.7*tensionPct/100+.29*FishingFight.motion(fight,currentFish,lastTime).effort) : phase==='bite' ? .28 :
     phase==='nibble' ? Math.min(.16,Math.abs(floatSubmerge)*.008) : phase==='pulling' ? .21 : 0;
-  const pulse = phase==='fight' ? Math.sin(waterTime*11)*load + Math.sin(spool)*.35 : 0;
+  const pulse = phase==='fight' ? Math.sin(waterTime*11)*load + Math.sin(crankAngle)*.35 : 0;
   const angle = (portrait ? .38 : widePhone ? .97 : .58)
     + (widePhone ? .24 : -.08)*windup + .17*swing - .06*load
     + .008*Math.sin(waterTime*1.7) + .014*pulse;
   const bend = .17 + load*1.48 + .065*pulse - .45*windup + .48*swing
     + (flight ? .17*Math.sin(4*Math.PI*t)*(1-t) : 0);
-  // Высоко поднятая кисть оставляет место для шкалы натяжения на телефоне.
-  const hook = phase==='fight' ? Math.min(1,Math.max(0,lastTime-fightStartTime)/220) : 0;
-  const clearance = 151+47*windup+hook*(82+50*load);
-  const lift = portrait ? Math.min(H*.4,clearance+154*scale) :
+  // При подсечке кисти немного приподняты, но остаются ниже рыбы.
+  const hook = phase==='fight' ? Math.min(1,Math.max(0,lastTime-fightStartTime)/220) :
+    phase==='pulling'?Math.max(0,1-(performance.now()-pullStart)/660):0;
+  const clearance = 151+47*windup+hook*(20+15*load);
+  const lift = portrait ? Math.min(H*(.4-.09*hook),clearance+154*scale) :
     widePhone ? H*(.48-.26*windup) : scale*(269+21*load+20*windup);
   const wristX = W - scale*(portrait ? 177-40*hook : widePhone ? 315 : 330);
   const wristY = H - lift + scale*(25*swing + 5*Math.sin(waterTime*2));
   const x = wristX - Math.sin(angle)*350*scale;
   const y = wristY - Math.cos(angle)*350*scale;
-  const top = portrait ? Math.max(phase==='fight' ? 156 : 126,H*.225) : H*.16;
-  const length = (widePhone ? H*.31 : Math.min(W*.83,Math.max(90,y-top)))*(1-.12*swing);
+  const top = portrait ? Math.max(phase==='fight' ? 156 : 126,H*.225) : Math.max(80,H*.16);
+  const length = (widePhone ? Math.min(H*.31,Math.max(65,(y-top)/.53)) : Math.min(W*.83,Math.max(90,y-top)))*(1-.12*swing);
   return {x,y,angle,bend,scale,length};
 }
 
@@ -743,21 +752,11 @@ function update(dt){
       doCatch();
       return;
     }
-    // Easing - slow start, fast pull, hang at end
-    let p;
-    if(t < 0.7){
-      p = (t/0.7)*0.85; // pull up to 85% during first 70% of time
-    } else {
-      p = 0.85 + (t-0.7)/0.3 * 0.15; // settle last 15%
-    }
-    floatX = pullStartX + (pullEndX-pullStartX)*p;
-    floatY = pullStartY + (pullEndY-pullStartY)*p;
-    // Splash when crossing water surface
-    const waterY = H*0.55;
-    if(!pullSplashed && floatY < waterY){
+    liftFish(t);
+    if(!pullSplashed && t>=.13){
       pullSplashed = true;
       splashTime = performance.now();
-      splashX = floatX; splashY = waterY;
+      splashX = pullStartX; splashY = pullStartY;
       play('splash');
     }
     return;
@@ -825,15 +824,15 @@ function update(dt){
     const wave=(now-fightStartTime)/1000*profile.rhythm;
     const move=FishingFight.motion(fight,currentFish,now);
     const near=1-fight.left/fight.length;
-    const targetX=floatTargetX+(W*.45-floatTargetX)*near+move.x+Math.sin(wave)*6;
+    const targetX=floatTargetX+(W*(W<H?.39:.42)-floatTargetX)*near+move.x+Math.sin(wave)*6;
     const startY=Math.min(floatTargetY,H*.49);
-    const targetY=startY+(H*.64-startY)*near+Math.cos(wave*.8)*2;
+    // У берега оставляем между рыбой и кистями место для подъёма на леске.
+    const targetY=startY+(H*.52-startY)*near+Math.cos(wave*.8)*2;
     const smooth=1-Math.exp(-dt*12);
     floatX=Math.max(22,Math.min(W-22,floatX+(targetX-floatX)*smooth));
-    floatY=H<=500 && W>H ? H*(.52+.055*near) : Math.min(H-255,targetY);
+    floatY=H<=500 && W>H ? H*(.52+.02*near) : Math.min(H*.49+20,targetY);
     floatSubmerge=move.depth*29+move.effort*4;
     floatTilt=move.x*.012;
-    spool+=(fight.spool-spool)*smooth;
   }
   visibleFish.forEach((f,i)=>{
     if(i===0 && !currentFish.junk && (phase==='nibble' || phase==='bite')){
@@ -873,18 +872,32 @@ function drawShimmer(){
   }
   ctx.restore();
 }
-function drawFightingFish(){
+function shoreSize(fish){
+  // Длина растёт медленнее массы. Вытянутые рыбы при том же весе длиннее широких.
+  const shape=['pike','sturgeon','burbot','asp','zander'].includes(fish.id)?1.1:
+    ['crucian','gold','bream'].includes(fish.id)?.92:1;
+  const length=(.24+.215*Math.cbrt(fish.weight))*shape;
+  const room=Math.min(W,570,(H-92)/.98);
+  return room*length/2.35;
+}
+function swimmingPose(){
   const move=FishingFight.motion(fight,currentFish,performance.now());
-  const near=1-fight.left/fight.length;
-  const size=Math.min(W*.135,H*.09,65)*(.58+near*.52+currentFish.size*.23);
+  const near=Math.max(0,1-fight.left/fight.length);
+  const size=shoreSize(currentFish)*(.4+.6*near);
   const x=Math.min(W-size*1.25,Math.max(size*1.25,floatX));
-  const y=floatY+size*.67+move.depth*16;
+  const y=Math.min(H-size*.92-8,floatY+size*.42+move.depth*16);
   const turn=Math.sin(waterTime*currentFish.profile.rhythm);
+  const angle=turn*(.08+.24*move.effort)+move.depth*.4;
+  const side=currentFish.direction*(fight.number%2?1:-1);
+  return {x,y,size,angle,side,near,move};
+}
+function drawFightingFish(){
+  const {x,y,size,angle,side,near,move}=swimmingPose();
   ctx.save();
   ctx.translate(x,y);
-  if(currentFish.direction*(fight.number%2?1:-1)<0) ctx.scale(-1,1);
+  ctx.scale(side,1);
   ctx.globalAlpha=Math.max(.22,.62+.31*near-.42*move.depth);
-  drawFishByName(ctx,currentFish.name,0,0,size,turn*(.08+.24*move.effort)+move.depth*.4,fishWag);
+  drawFishByName(ctx,currentFish.name,0,0,size,angle,fishWag);
   ctx.restore();
   if(move.effort>.05){
     ctx.save();
@@ -1033,6 +1046,40 @@ function strokeFilament(width){
   ctx.stroke();
 }
 
+function drawCrank(angle,scale){
+  // Координаты в системе рукояти: ось катушки и шарнир под большим пальцем.
+  const x=-218+54*Math.sin(crankAngle), y=390+101*Math.cos(crankAngle);
+  ctx.save();
+  ctx.translate(-114,390);
+  ctx.rotate(Math.atan2(y-390,x+114));
+  const arm=Math.hypot(x+114,y-390);
+  const chrome=ctx.createLinearGradient(0,-9,0,9);
+  chrome.addColorStop(0,'#2c3643');
+  chrome.addColorStop(.33,'#f5fbff');
+  chrome.addColorStop(.6,'#909eab');
+  chrome.addColorStop(1,'#29323e');
+  ctx.beginPath();
+  ctx.moveTo(0,0);
+  ctx.quadraticCurveTo(arm*.45,-9,arm,0);
+  ctx.lineWidth=20;ctx.strokeStyle='#20262c';ctx.stroke();
+  ctx.lineWidth=16;ctx.strokeStyle=chrome;ctx.stroke();
+  ctx.fillStyle=chrome;
+  ctx.beginPath();ctx.arc(0,0,13,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(x,y);
+  // Локоть остаётся внизу, кисть слегка поворачивается вокруг шарнира.
+  ctx.rotate(angle+.19+.07*Math.sin(crankAngle));
+  const handScale=.7-.045*Math.sin(crankAngle);
+  ctx.scale(handScale,handScale);
+  ctx.translate(-476,-129);
+  ctx.drawImage(reelHand,0,0,512,392,0,0,512,392);
+  // Продлеваем только ткань ниже манжеты до нижней границы экрана.
+  const reach=(H-ctx.getTransform().f/DPR)/(scale*handScale);
+  ctx.drawImage(reelHand,0,392,512,366,0,391,512,Math.max(500,reach*1.15-391));
+  ctx.restore();
+}
 function drawRod(){
   const {grip,points,guides} = rodPath();
   const {x,y,angle,scale} = grip;
@@ -1065,7 +1112,21 @@ function drawRod(){
   ctx.translate(x,y);
   ctx.rotate(-angle);
   ctx.scale(scale,scale);
-  if(rodGrip.naturalWidth) ctx.drawImage(rodGrip,-250,-2,512,768);
+  if(rodGrip.naturalWidth){
+    const winding=(phase==='fight' || phase==='pulling') && reelHand.naturalWidth;
+    ctx.save();
+    if(winding){
+      // Исключаем неподвижную ручку, оставляя корпус и ось.
+      ctx.beginPath();
+      ctx.moveTo(-250,-2);ctx.lineTo(262,-2);ctx.lineTo(262,766);
+      ctx.lineTo(-76,766);ctx.lineTo(-76,464);ctx.lineTo(-126,433);
+      ctx.lineTo(-137,412);ctx.lineTo(-133,394);ctx.lineTo(-155,377);
+      ctx.lineTo(-250,377);ctx.closePath();ctx.clip();
+    }
+    ctx.drawImage(rodGrip,-250,-2,512,768);
+    ctx.restore();
+    if(winding) drawCrank(angle,scale);
+  }
   ctx.fillStyle = '#17191e';
   ctx.fillRect(-14,-10,28,16);
   ctx.fillStyle = '#d88a37';
@@ -1520,12 +1581,12 @@ function drawFishByName(c, name, x, y, sz, angle, wag){
   const index=WATER_FISH.findIndex(f=>f.name===name);
   const extra=index>=16, sheet=extra?giftFish:atlas;
   if(index>=0 && sheet.naturalWidth){
-    const w=sz>200 ? (name==='Золотая'?383:['Карась','Лещ'].includes(name)?436:520) : sz*2.35;
+    const w=c!==ctx && sz>200 ? (name==='Золотая'?383:['Карась','Лещ'].includes(name)?436:520) : sz*2.35;
     const yCenter=extra?Math.floor((index-16)/3)*384+202:[168,474,784,1086][Math.floor(index/4)];
     const xStart=extra?(index-16)%3*384:[0,314,626,940][index%4];
     const cropW=extra?384:[312,310,313,314][index%4];
     const h=248*w/cropW;
-    if(phase==='fight' && sz<100){
+    if(phase==='fight' || phase==='pulling'){
       // Движение хвоста затухает к голове, закреплённой на леске.
       for(let i=0;i<24;i++){
         const t=i/24;
@@ -1545,40 +1606,43 @@ function drawFishByName(c, name, x, y, sz, angle, wag){
   else drawCarp(c,sz,wag);
   c.restore();
 }
-// Fish on hook - drawn in canvas during pulling phase
+function liftFish(t){
+  const smooth=v=>v*v*(3-2*v);
+  const rise=smooth(Math.min(1,t/.78));
+  const turn=smooth(Math.min(1,t/.52));
+  const size=shoreSize(currentFish)*(pullRatio+.28*rise);
+  const angle=pullAngle*(1-turn)+turn*(-Math.PI/2+.1*Math.sin(t*17));
+  const tip=getRodTip();
+  const place=W<H?W*.292:Math.max(W*.34,Math.min(W*.448,tip.x));
+  const x=pullStartX+(place-pullStartX)*rise;
+  const hang=Math.min(H-1.22*size-12,Math.max(H*.46,tip.y+1.12*size+28));
+  const y=pullStartY+(hang-pullStartY)*rise-Math.sin(rise*Math.PI)*H*.075;
+  liftPose={x,y,size,angle};
+  // Конец лески следует за пастью и при развороте рыбы, и при покачивании.
+  floatX=x+pullSide*Math.cos(angle)*size*1.08;
+  floatY=y+Math.sin(angle)*size*1.08;
+}
 function drawFishOnHook(){
-  if(!currentFish) return;
-  // Compute size based on fish weight
-  const baseSz = Math.min(W,H)*0.06;
-  const maxW = currentFish.weight;
-  const sz = baseSz * (0.7 + Math.min(1, maxW/3)*0.6);
-  // Hook fish at floatX, floatY
-  // Fish hangs vertically with tail down (rotated 90deg)
-  // Fish wags during pulling
-  let angle = -Math.PI/2;
-  // Slight sway
-  angle += Math.sin(performance.now()/180)*0.15;
-  // Water drops if recently came out of water
-  const t = phase==='pulling'?(performance.now()-pullStart)/pullDur:0;
-  if(phase==='pulling' && pullSplashed){
-    const sinceSplash = (performance.now()-splashTime)/1000;
-    if(sinceSplash < 0.8){
-      // Drip drops
-      ctx.fillStyle='rgba(150,200,230,.7)';
-      for(let i=0;i<3;i++){
-        const dx = floatX + (Math.random()-0.5)*sz*1.5;
-        const dy = floatY + sz*0.5 + sinceSplash*60 + i*15;
-        ctx.beginPath();
-        ctx.ellipse(dx,dy,2,5,0,0,Math.PI*2); ctx.fill();
-      }
-    }
-  }
-  drawFishByName(ctx, currentFish.name, floatX, floatY, sz, angle, fishWag);
-  // Hook visible at mouth of fish
-  ctx.strokeStyle='#888'; ctx.lineWidth=2;
+  const {x,y,size,angle}=liftPose;
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.scale(pullSide,1);
+  drawFishByName(ctx,currentFish.name,0,0,size,angle,fishWag);
+  ctx.restore();
+  ctx.strokeStyle='#c1ced3';ctx.lineWidth=2;
   ctx.beginPath();
-  ctx.arc(floatX, floatY-sz*0.85, sz*0.12, 0, Math.PI);
+  ctx.arc(floatX,floatY,Math.min(6,size*.07),0,Math.PI);
   ctx.stroke();
+  if(!pullSplashed) return;
+  const elapsed=(performance.now()-splashTime)/1000;
+  for(let i=0;i<8;i++){
+    const age=elapsed-i*.09;
+    if(age<0 || age>.55) continue;
+    const dx=x+Math.sin(i*4)*size*.38;
+    const dy=y+size*(.32+.09*i)+age*age*330;
+    ctx.fillStyle='rgba(202,249,255,'+(.88-1.6*age)+')';
+    ctx.beginPath();ctx.ellipse(dx,dy,2.4,5,0,0,Math.PI*2);ctx.fill();
+  }
 }
 function render(){
   ctx.clearRect(0,0,W,H);

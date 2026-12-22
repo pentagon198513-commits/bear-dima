@@ -30,7 +30,7 @@
     const length=6+power*7+Math.min(4,fish.weight*.7);
     const turns=Math.ceil((fish.profile.minFight*.95+fish.hp*.01)/.21);
     return {length,left:length,turn:length/turns,label,side,dive,escape,pulse,
-      load:.86+.28*fish.size,runStart:0,runEnd:0,number:0,drag:0,spool:0};
+      load:.86+.28*fish.size,runStart:0,runEnd:0,number:0,drag:0};
   }
   function beginRun(f,start,end){
     f.runStart=start; f.runEnd=end; f.number++;
@@ -43,7 +43,6 @@
     const gain=pull((end-f.runStart)/duration)-pull((start-f.runStart)/duration);
     const lost=Math.min(f.length*1.12-f.left,f.escape*f.drag*gain*.62);
     f.left+=lost;
-    f.spool-=lost*5;
     return gain*duration/1000*profile.pull*f.drag*.55;
   }
   function motion(f,fish,now){
