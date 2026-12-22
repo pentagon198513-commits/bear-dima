@@ -4,7 +4,7 @@
   const states = new WeakMap(); // У каждого звукового контекста свой шум и свои паузы.
   const gaps = new Map(Object.entries({ // Минимальные паузы между одинаковыми звуками в секундах.
     cast: .24, splash: .16, nibble: .085, bite: .28, hook: .15, // Не теряем быстрые касания поплавка.
-    reel: .14, strain: .32, run: .29, slack: .4, catch: .48, break: .25, bait: .09, // Приглушаем частые повторы.
+    reel: .14, run: .29, slack: .4, catch: .48, break: .25, bait: .09, // Приглушаем частые повторы.
     sprinkle: .055, paprika: .055, pour: .08, boil: .2, stir: .08, chop: .06,
     sizzle: .09, flip: .3, garnish: .08, magic: .7
   }));
@@ -25,7 +25,7 @@
     last.set(event, now); // Запоминаем начало звука.
 
     // Время задаём в секундах, высоту в герцах. Без фильтра звучит чистый мягкий тон.
-    function layer(delay, length, attack, volume, from, to, q = 0) { // q задаёт узость полосы шума.
+    function layer(delay, length, attack, volume, from, to, q = 0, sustain = 0) { // Длительность ровного звучания после нарастания.
       const start = now + delay; // Учитываем задержку отдельной капли или ноты.
       const end = start + length; // Каждому слою заранее назначаем конец.
       const source = q ? ctx.createBufferSource() : ctx.createOscillator(); // Шум или синусоида.
@@ -41,7 +41,11 @@
       const level = ctx.createGain(); // Отдельная громкость для каждого слоя.
       level.gain.setValueAtTime(0, start); // Начинаем с тишины, без щелчка.
       level.gain.linearRampToValueAtTime(volume, start + attack); // Мягко набираем громкость.
-      level.gain.exponentialRampToValueAtTime(volume * .01, end - .004); // Даём звуку затихнуть.
+      if (sustain) { // Плавно соединяем соседние обороты без удара на каждом стыке.
+        level.gain.setValueAtTime(volume, start + attack + sustain);
+      } else {
+        level.gain.exponentialRampToValueAtTime(volume * .01, end - .004);
+      }
       level.gain.linearRampToValueAtTime(0, end); // Последние четыре миллисекунды доводим до нуля.
       voice.connect(level); // Управляем громкостью после фильтра.
       level.connect(ctx.destination); // Используем выход игры.
@@ -123,27 +127,22 @@
         note(.102, 880, .22, .087); // Ответ выше.
         break;
       case 'slack': // Леска ослабла, снова можно крутить катушку.
-        gear(0, 460, .7);
-        note(.045, 660, .18, .046);
+        note(0, 660, .18, .035);
         break;
       case 'hook': // Подсечка.
         layer(0, .115, .014, .19, 650, 2000, 1); // Короткий взмах вверх.
         gear(.024, 720, 1); // Защёлка катушки.
         note(.037, 784, .125, .064); // Подтверждение удачного движения.
         break;
-      case 'reel': // Один оборот с замедлением к концу.
-        layer(0, .17, .022, .115, 680, 380, 1.2); // Шорох вращения.
-        gear(0, 640, 1); // Первый зубец звучит отчётливее.
-        gear(.041, 610, .75); // Второй чуть тише.
-        gear(.094, 585, .55); // Последний затихает до следующего нажатия.
+      case 'reel': { // Ровный шелест лески на ролике, без щелчков и тонального скрипа.
+        const speed = .95 + Math.random() * .1;
+        layer(0, .36, .12, .023, 980 * speed, 920 * speed, 1.1, .12);
+        layer(0, .36, .12, .008, 2350 * speed, 2210 * speed, 1.6, .12);
         break;
-      case 'strain': // Натянутая леска тихо поскрипывает.
-        layer(0, .19, .032, .046, 410, 620); // Нарастающее натяжение.
-        layer(.01, .17, .03, .115, 830, 1240, 4); // Шероховатый призвук.
-        break;
-      case 'run': // При рывке леска уходит быстрее, чем при подмотке.
-        layer(0, .31, .038, .21, 470, 1150, .95); // Шум воды у лески.
-        for (let i = 0; i < 7; i++) gear(i * (.039 - .0018 * i), 500 + i * 36, .72 - i * .06); // Учащаем щелчки.
+      }
+      case 'run': // Один всплеск и тихий сход лески в начале рывка.
+        layer(0, .38, .05, .095, 760, 420, .78);
+        layer(.025, .48, .09, .029, 1650, 2140, 1.5, .07);
         break;
       case 'catch': // Короткое радостное созвучие.
         [523.25, 659.25, 784].forEach((hz, i) => note(i * .088, hz, .24, .08)); // Три ступеньки вверх.

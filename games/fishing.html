@@ -136,7 +136,7 @@
 <script src="fishing-species.js?v=1222c"></script>
 <script src="fishing-bait.js?v=1222"></script>
 <script src="fishing-fight.js?v=1222"></script>
-<script src="fishing-audio.js?v=1222c"></script>
+<script src="fishing-audio.js?v=1222d"></script>
 <script src="fishing-journal.js?v=1222"></script>
 <script src="fishing-gold.js?v=1222"></script>
 <script src="fishing-kitchen.js?v=1222"></script>
@@ -547,7 +547,6 @@ function fightDisplay(now){
     }
     haptic(signal);
     pulseAt=now+duration-remaining+Math.max(85,240-currentFish.profile.rhythm*18);
-    play('strain');
   }
 }
 function startPulling(){
