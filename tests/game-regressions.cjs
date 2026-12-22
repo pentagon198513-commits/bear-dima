@@ -113,9 +113,9 @@ fishing.visibility(false, 70000);
 assert.deepEqual(Array.from(fishing.api.deadlines()), deadlines.map(t => t + 60000), 'В фоне время поклёвки и вываживания не должно истекать');
 
 const species=fishing.api.species;
-assert.equal(species.fish.filter(f=>!f.junk).length,16);
-assert.equal(new Set(species.fish.map(f=>f.id)).size,17);
-assert.equal(new Set(Object.values(species.profiles).map(p=>JSON.stringify(p.stages))).size,17,'Поклёвки должны различаться');
+assert.equal(species.fish.filter(f=>!f.junk).length,22);
+assert.equal(new Set(species.fish.map(f=>f.id)).size,23);
+assert.equal(new Set(Object.values(species.profiles).map(p=>JSON.stringify(p.stages))).size,23,'Поклёвки должны различаться');
 let weightBefore=0;
 const totalWeight=species.fish.reduce((sum,f)=>sum+f.rarity,0);
 for(const fish of species.fish){
@@ -232,12 +232,12 @@ for(const bait of fishing.api.baits.baits){
     assert.ok(pool.includes(f));
     types.add(f.id);
   }
-  const rates={worm:3,bread:8,corn:5,fly:10,minnow:1,meat:1};
+  const rates={worm:3,bread:8,corn:5,fly:10,minnow:1,meat:1,spoon:5,shrimp:6,hopper:8,plug:4,peas:6,cherry:9};
   assert.equal(gold,100*rates[bait.id]);
   assert.equal(fishing.api.baits.choose(bait.id,'',()=>.99,19).id==='gold',false);
   assert.equal(fishing.api.baits.choose(bait.id,'',()=>.99,20).id,'gold');
 }
-assert.equal(types.size,16);
+assert.equal(types.size,22);
 click('baitBtn');
 const corn=trip.elements.get('baitList').children.find(b=>b.value==='corn');
 corn.listeners.click();
@@ -297,6 +297,26 @@ const time=lucky.logbook.latest.time;
 assert.ok(lucky.logbook.decide(time,'tank'));
 assert.equal(next.api.logbook.decide(time,'ice'),false,'Нельзя отпустить уже поселённую рыбку');
 assert.equal(play().api.logbook.goldEntries()[0].choice,'tank');
+const gifts=fishing.api.baits.baits.filter(b=>b.unlock);
+assert.equal(gifts.length,6);
+const journal=JSON.parse(saved.fishingLog1);
+gifts.forEach((b,i)=>journal.push({id:'gold',time:100+i,g:400,bait:'fly'}));
+saved.fishingLog1=JSON.stringify(journal);
+for(const [i,gift] of gifts.entries()){
+  const book=play().api.logbook;
+  assert.equal(book.available().length,6+i);
+  assert.ok(!book.available().some(b=>fishing.api.baits.targets(b.id).some(f=>f.id===gift.unlock)));
+  if(i) assert.equal(book.decide(100+i,gifts[0].id),false);
+  assert.ok(book.decide(100+i,gift.id));
+  assert.equal(book.decide(100+i,'tank'),false);
+  const reopened=play();
+  assert.equal(reopened.api.logbook.bait.id,gift.id);
+  assert.equal(reopened.elements.get('baitList').children.length,7+i);
+  assert.equal(fishing.api.baits.targets(gift.id)[0].id,gift.unlock);
+  reopened.elements.get('journalBtn').listeners.click();
+  reopened.elements.get('species').listeners.click();
+  assert.equal(reopened.elements.get('entries').children.length,17+i);
+}
 console.log('Проверены наживки, журнал, отмена и повторное открытие игры.');
 const race = loadGame('games/car-runner.html', `{
   startEngine, stopEngine,
@@ -328,4 +348,4 @@ const botTurn = [...ttt.timers.values()].find(t => t.fn.name === 'botMove');
 assert.ok(botTurn, 'После восстановления партии компьютер должен продолжать прерванный ход');
 botTurn.fn();
 assert.ok(ttt.api.board().includes('O'));
-console.log('Проверены 16 рыб при 30, 60 и 120 кадрах/с: поклёвки, вываживание, рисунки, границы экрана, пауза и разрыв лески. Проверены мотор и синтаксис всех страниц.');
+console.log('Проверены 22 рыбы при 30, 60 и 120 кадрах/с: поклёвки, вываживание, рисунки, границы экрана, пауза и разрыв лески. Проверены мотор и синтаксис всех страниц.');

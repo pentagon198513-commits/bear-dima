@@ -100,6 +100,42 @@
       rest:[1700,2800], run:[400,650], pull:15, recovery:20, sway:13, rhythm:8, minFight:7,
       note:'Много мелких тычков. На крючке часто дрожит и быстро устаёт.'
     },
+    salmon: {
+      stages:[[480,7,9,.24,2,'Два быстрых толчка...'],[850,10,31,.64,1,'Поплавок ускоряется...'],[430,-8,-14,-.38,1,'Резкий разворот!']],
+      strike:{window:2700,depth:37,side:-47,tilt:-.9,text:'СИЛЬНЫЙ РЫВОК!'},
+      rest:[2500,3800],run:[900,1500],pull:24,recovery:18,sway:46,rhythm:5.2,minFight:12,
+      note:'Ускоряется, резко разворачивается и тянет длинными рывками.'
+    },
+    sturgeon: {
+      stages:[[1250,6,0,.1,1,'Тяжёлое касание...'],[940,10,-4,-.23,0,'Поплавок застыл...'],[1250,20,7,.25,0,'Медленно уходит на дно...']],
+      strike:{window:3650,depth:46,side:15,tilt:.24,text:'ГЛУБОКИЙ НЫРОК!'},
+      rest:[4000,5600],run:[1550,2250],pull:22,recovery:16,sway:23,rhythm:1.55,minFight:14,
+      note:'Медленно уходит в глубину. Дай ему отдохнуть и тяни между рывками.'
+    },
+    chub: {
+      stages:[[500,-3,12,.32,3,'Три касания...'],[620,8,22,.55,1,'Хватает у поверхности!']],
+      strike:{window:2800,depth:26,side:44,tilt:.9,text:'БЫСТРЫЙ РЫВОК!'},
+      rest:[2000,3100],run:[530,990],pull:20,recovery:19,sway:32,rhythm:6.7,minFight:9,
+      note:'Берёт с поверхности и часто меняет направление.'
+    },
+    asp: {
+      stages:[[420,10,24,.6,1,'Всплеск!'],[490,-5,13,.4,0,'Мгновение тишины...'],[520,13,39,1,1,'Бросок в сторону!']],
+      strike:{window:2450,depth:32,side:68,tilt:1.15,text:'БЫСТРАЯ АТАКА!'},
+      rest:[2450,3500],run:[710,1150],pull:24,recovery:18,sway:44,rhythm:4.7,minFight:11,
+      note:'Ударяет по приманке и уносится вбок. На рывке отпусти катушку.'
+    },
+    amur: {
+      stages:[[950,3,3,.12,3,'Пробует горошину...'],[1240,-14,6,.45,1,'Поплавок поднимается...'],[700,6,21,.58,0,'Леска натягивается...']],
+      strike:{window:3100,depth:35,side:36,tilt:.73,text:'ТЯНЕТ В ТРАВУ!'},
+      rest:[3300,4600],run:[1300,1850],pull:23,recovery:17,sway:36,rhythm:2.6,minFight:13,
+      note:'Осторожно пробует горошину, затем упорно уходит в заросли.'
+    },
+    ide: {
+      stages:[[650,3,-4,-.15,2,'Лёгкое покачивание...'],[820,-7,14,.32,1,'Поплавок скользит...'],[690,8,-14,-.34,2,'Снова два толчка!']],
+      strike:{window:3000,depth:29,side:-29,tilt:-.55,text:'ПОТЯЖКА ВБОК!'},
+      rest:[2600,3750],run:[740,1160],pull:19,recovery:18,sway:30,rhythm:3.6,minFight:10,
+      note:'Качает поплавок, затем кружит на крючке.'
+    },
     boot: {
       stages: [[1200,6,0,.1,0,'Неподвижная тяжесть...']],
       strike: {window:4000,depth:24,side:0,tilt:0,text:'ЧТО-ТО ТЯЖЁЛОЕ НА ЛЕСКЕ!'},
@@ -129,6 +165,12 @@
     {id:'grayling',name:'Хариус',minW:.2,maxW:1.4,points:21,rarity:4,fightHP:39,diff:.7},
     {id:'burbot',name:'Налим',minW:.6,maxW:3.5,points:23,rarity:3,fightHP:60,diff:.9},
     {id:'ruffe',name:'Ёрш',minW:.05,maxW:.3,points:4,rarity:10,fightHP:22,diff:.4},
+    {id:'salmon',name:'Лосось',minW:1.3,maxW:6,points:42,rarity:6,fightHP:65,diff:1},
+    {id:'sturgeon',name:'Осётр',minW:2,maxW:10,points:55,rarity:6,fightHP:80,diff:1.1},
+    {id:'chub',name:'Голавль',minW:.3,maxW:2.4,points:26,rarity:6,fightHP:39,diff:.7},
+    {id:'asp',name:'Жерех',minW:.7,maxW:5,points:39,rarity:6,fightHP:55,diff:.9},
+    {id:'amur',name:'Белый амур',minW:1.5,maxW:8,points:46,rarity:6,fightHP:72,diff:1},
+    {id:'ide',name:'Язь',minW:.2,maxW:3,points:32,rarity:6,fightHP:45,diff:.8},
     {id:'boot',name:'Сапог',minW:.5,maxW:1,points:-3,rarity:4,fightHP:20,diff:.4,junk:true}
   ];
 

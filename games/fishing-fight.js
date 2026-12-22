@@ -17,7 +17,13 @@
     trout:['Резкий разворот', 1.35,.08,.56,[34,32,28,44,54]],
     grayling:['Уходит по дуге', 1.08,.14,.41,[32,65,25,55,19]],
     burbot:['Тянет в глубину', .42,.87,.72,[99,100,92]],
-    ruffe:['Мелкие рывки', .34,.18,.12,[14,34,14,34,14]]
+    ruffe:['Мелкие рывки', .34,.18,.12,[14,34,14,34,14]],
+    salmon:['Резкий бросок',1.45,.17,.81,[48,36,72,48,32]],
+    sturgeon:['Тянет ко дну',.35,1,.92,[124,86,138]],
+    chub:['Уходит зигзагом',1.15,.12,.43,[25,42,26]],
+    asp:['Мчится вбок',1.63,.18,.76,[78,40,52]],
+    amur:['Уходит в заросли',1.22,.55,.95,[85,54,94]],
+    ide:['Идёт кругами',1.07,.33,.53,[34,55,40,52,30]]
   };
   function create(fish,power){
     const [label,side,dive,escape,pulse]=moves[fish.id];
@@ -46,7 +52,7 @@
     const dir=fish.direction*(f.number%2?1:-1);
     const wave=fish.profile.rhythm*t*Math.PI;
     let dx=f.side*(.85+.15*Math.sin(wave));
-    if(['trout','gold'].includes(fish.id)) dx*=Math.cos(2*Math.PI*t);
+    if(['trout','gold','salmon','chub','ide'].includes(fish.id)) dx*=Math.cos(2*Math.PI*t);
     if(['ruffe','perch','zander','roach'].includes(fish.id)) dx*=Math.sin(wave*2);
     return {x:dir*dx*effort*fish.profile.sway,depth:f.dive*effort,effort};
   }

@@ -7,11 +7,17 @@
     {id:'corn', name:'Кукуруза', icon:'🌽'},
     {id:'fly', name:'Муха', icon:'🪰'},
     {id:'minnow', name:'Живец', icon:'🐟'},
-    {id:'meat', name:'Мясо', icon:'🥩'}
+    {id:'meat', name:'Мясо', icon:'🥩'},
+    {id:'spoon', name:'Блесна',unlock:'salmon'},
+    {id:'shrimp', name:'Креветка',unlock:'sturgeon'},
+    {id:'hopper', name:'Кузнечик',unlock:'chub'},
+    {id:'plug', name:'Воблер',unlock:'asp'},
+    {id:'peas', name:'Горох',unlock:'amur'},
+    {id:'cherry', name:'Вишня',unlock:'ide'}
   ];
 
   // Золотая рыбка участвует в отдельном розыгрыше независимо от повтора.
-  const chances={worm:3,bread:8,corn:5,fly:10,minnow:1,meat:1};
+  const chances={worm:3,bread:8,corn:5,fly:10,minnow:1,meat:1,spoon:5,shrimp:6,hopper:8,plug:4,peas:6,cherry:9};
   const goldChance=id=>chances[id] || chances.worm;
   const limit=20;
   const boosts = new Map([
@@ -20,7 +26,13 @@
     ['corn',   {carp:9, wildcarp:9, bream:4, tench:4, crucian:2}],
     ['fly',    {trout:7, grayling:9, rudd:4, roach:2}],
     ['minnow', {pike:9, zander:10, perch:3, burbot:5}],
-    ['meat',   {catfish:14, burbot:12, tench:4, ruffe:2}]
+    ['meat',   {catfish:14, burbot:12, tench:4, ruffe:2}],
+    ['spoon',  {salmon:12,trout:4,pike:4,perch:1}],
+    ['shrimp', {sturgeon:12,catfish:7,burbot:6,perch:1}],
+    ['hopper', {chub:12,grayling:6,trout:3,rudd:2}],
+    ['plug',   {asp:12,pike:5,zander:5,perch:1}],
+    ['peas',   {amur:12,carp:5,wildcarp:4,bream:2}],
+    ['cherry', {ide:12,rudd:3,roach:2,carp:3}]
   ]);
 
   function weightedFish(baitId, previousName) {

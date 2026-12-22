@@ -543,7 +543,11 @@
       title=entry.gift?'Карась от мишки':fish[index].name+' · '+logbook.weight(entry.g);
       sprite.setAttribute('aria-label',title);
       sprite.className='fish-art';
-      sprite.style.backgroundPosition=index%4*100/3+'% '+Math.floor(index/4)*100/3+'%';
+      const extra=index>=16;
+      const cell=extra?index-16:index;
+      const cols=extra?3:4;
+      sprite.dataset.gift=String(extra);
+      sprite.style.backgroundPosition=cell%cols*100/(cols-1)+'% '+Math.floor(cell/cols)*100/(extra?1:3)+'%';
       dish.className='';
       soundLabel();
       menu();

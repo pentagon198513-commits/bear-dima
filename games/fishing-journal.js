@@ -28,10 +28,13 @@
     return el;
   }
   function picture(item,isBait=false){
-    const index=(isBait?baits:fish).indexOf(item);
-    const cols=isBait?3:4;
+    const position=(isBait?baits:fish).indexOf(item);
+    const extra=position>=(isBait?6:16);
+    const index=extra?position-(isBait?6:16):position;
+    const cols=isBait || extra?3:4;
     const icon=node('span','',isBait?'bait-art':'fish-art');
-    icon.style.backgroundPosition=(index%cols)*100/(cols-1)+'% '+Math.floor(index/cols)*100/(isBait?1:3)+'%';
+    if(extra) icon.classList.add('gift-art');
+    icon.style.backgroundPosition=(index%cols)*100/(cols-1)+'% '+Math.floor(index/cols)*100/(cols===3?1:3)+'%';
     return icon;
   }
   function create(){
@@ -47,17 +50,34 @@
       if(saved) entries=load();
       return entries.filter(e=>e.id==='gold');
     }
+    function available(){
+      const unlocked=new Set(entries.filter(e=>e.id==='gold').map(e=>e.choice));
+      return baits.filter(b=>!b.unlock || unlocked.has(b.id));
+    }
+    function equip(choice){
+      bait=pending=choice;
+      write('fishingBait',choice.id);
+      refresh();
+    }
     function decide(time,choice){
       const entry=goldEntries().find(e=>e.time===time);
       if(!entry || entry.choice) return false;
+      const prize=byBait.get(choice);
+      if(prize && (!prize.unlock || available().includes(prize))) return false;
       entry.choice=choice;
       saved=write(storageKey,JSON.stringify(entries));
+      if(prize){
+        equip(prize);
+        if(dialog.open) updateTotals();
+      }
       return true;
     }
-    let bait=byBait.get(read('fishingBait')) || baits[0], pending=bait;
+    const lastBait=read('fishingBait');
+    let bait=available().find(b=>b.id===lastBait) || baits[0], pending=bait;
     const dialog=byId('tackle');
     function refresh(){
-      byId('collection').textContent=new Set(entries.map(e=>e.id)).size+' / '+fish.length;
+      const open=available().filter(b=>b.unlock).length;
+      byId('collection').textContent=new Set(entries.map(e=>e.id)).size+' / '+(16+open);
       byId('baitName').textContent=bait.name;
       byId('onHook').replaceChildren(picture(bait,true));
     }
@@ -89,7 +109,11 @@
       byId('panelTitle').textContent=isBait?'Выбери наживку':'Мой улов';
       byId('baitPanel').hidden=!isBait;
       byId('journalPanel').hidden=isBait;
-      if(isBait) preview(bait);
+      if(isBait){
+        if(saved) entries=load();
+        fillBaits();
+        preview(bait);
+      }
       else {
         if(saved) entries=load();
         refresh();
@@ -97,6 +121,13 @@
       }
       dialog.showModal();
       dialog.scrollTop=0;
+      if(isBait){
+        const list=byId('baitList');
+        if(list.scrollHeight>list.clientHeight){
+          const selected=list.querySelector('[aria-pressed=true]');
+          list.scrollTop=selected.offsetTop-(list.clientHeight-selected.offsetHeight)/2;
+        }
+      }
     }
     function row(f,title,detail,info,entry){
       const item=node('details','','row');
@@ -129,18 +160,24 @@
       }
       cook({id:'crucian',gift:true});
     }
-    function showEntries(allSpecies){
-      const list=byId('entries');
+    function updateTotals(){
       const total=entries.reduce((sum,e)=>sum+e.g,0);
       byId('totals').textContent='Поймано '+entries.length+' · '+weight(total)+' · Виды '+byId('collection').textContent;
+    }
+    function showEntries(allSpecies){
+      const list=byId('entries');
+      updateTotals();
       byId('history').setAttribute('aria-pressed',String(!allSpecies));
       byId('species').setAttribute('aria-pressed',String(allSpecies));
       list.replaceChildren();
       if(allSpecies){
+        const unlocked=available();
         for(const f of fish){
+          const gift=baits.find(b=>b.unlock===f.id);
+          if(gift && !unlocked.includes(gift)) continue;
           const group=entries.filter(e=>e.id===f.id);
           const best=group.reduce((max,e)=>Math.max(max,e.g),0);
-          const options=baits.filter(b=>targets(b.id).includes(f)).map(b=>b.name.toLowerCase());
+          const options=unlocked.filter(b=>targets(b.id).includes(f)).map(b=>b.name.toLowerCase());
           const hint=f.id==='gold'?'Любая наживка · лучше всего муха и хлеб':'Наживка · '+options.join(', ');
           const line=row(f,f.name,best?'Поймано '+group.length+' · Рекорд '+weight(best):'Пока нет в улове',hint);
           if(!best) line.classList.add('missing');
@@ -163,22 +200,27 @@
         page();
       }
     }
-    function bind(onAttach,onCook,onVisit){
-      cook=onCook;
-      visit=onVisit;
-      byId('kitchenBtn').addEventListener('click',openKitchen);
-      for(const choice of baits){
+    function fillBaits(){
+      const choices=available();
+      byId('baitList').replaceChildren();
+      byId('baitList').className=choices.length>6?'expanded':'';
+      for(const choice of choices){
         const button=node('button');
         button.value=choice.id;
+        if(choice.unlock) button.className='prize-bait';
         button.append(picture(choice,true),node('span',choice.name));
         button.addEventListener('click',()=>preview(choice));
         byId('baitList').append(button);
       }
+    }
+    function bind(onAttach,onCook,onVisit){
+      cook=onCook;
+      visit=onVisit;
+      byId('kitchenBtn').addEventListener('click',openKitchen);
+      fillBaits();
       byId('baitBtn').addEventListener('click',()=>showPanel(true));
       byId('attach').addEventListener('click',()=>{
-        bait=pending;
-        write('fishingBait',bait.id);
-        refresh();
+        equip(pending);
         dialog.close();
         onAttach();
       });
@@ -188,7 +230,7 @@
       byId('history').addEventListener('click',()=>showEntries(false));
       refresh();
     }
-    return {read,write,bind,weight,add,countBite,goldEntries,decide,openKitchen,
+    return {read,write,bind,weight,add,countBite,goldEntries,decide,openKitchen,available,picture,
       get saved(){return saved;},get latest(){return latest;},get streak(){return streak;},get bait(){return bait;}};
   }
   window.FishingJournal={create};
