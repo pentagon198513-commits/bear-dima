@@ -172,8 +172,8 @@ dialog{width:min(94%,510px);max-width:100%;max-height:92vh;max-height:92dvh;over
   #game #vibrate{bottom:calc(var(--edge) + 202px)}
 }
 @media(max-height:500px) and (orientation:landscape){
-  #kitchenBtn{left:auto;right:max(14px,env(safe-area-inset-right));bottom:calc(var(--edge) + 105px);width:auto;padding:3px 9px;font-size:16px}
-  #game #vibrate{bottom:calc(var(--edge) + 76px)}
+  #kitchenBtn{bottom:calc(var(--edge) + 76px);width:auto;padding:3px 9px;font-size:16px}
+  #game #vibrate{bottom:calc(var(--edge) + 136px)}
 }
 #shore{position:absolute;top:calc(max(12px,env(safe-area-inset-top)) + 68px);left:50%;transform:translateX(-50%);width:min(86%,340px);color:white;background:#042d36f2;border:1px solid #fff9;padding:10px 16px 14px;border-radius:18px;pointer-events:none}
 #shore>div:first-child{display:flex;align-items:center;justify-content:space-between;font-size:18px;font-weight:600}
