@@ -193,6 +193,12 @@ dialog{width:min(94%,510px);max-width:100%;max-height:92vh;max-height:92dvh;over
   .fight-tip{padding:6px 12px;font-size:16px}
 }
 .action:active{scale:1}
+#tensionMeter,.fight-tip.show{left:max(12px,env(safe-area-inset-left));width:min(310px,calc(100% - var(--button) - 46px));transform:none}
+#tensionMeter{bottom:var(--edge)}
+.fight-tip.show{bottom:calc(var(--edge) + 44px);font-size:16px;padding:7px 5px}
+@media(max-width:359px){
+  #tensionMeter,.fight-tip.show{font-size:14px}
+}
 @media(max-width:680px){#vibrate{bottom:calc(var(--edge) + 136px);font-size:14px}}
 @media(max-height:500px) and (orientation:landscape){
   .banner{left:14px;transform:none;max-width:min(46%,310px);font-size:16px;padding:6px 10px}
