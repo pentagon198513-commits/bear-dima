@@ -208,12 +208,14 @@
       stage=profile.stages[index]; progress=Math.min(1,remaining/stage.ms);
     }
     const smooth = progress*progress*(3-2*progress);
+    // После первого нырка рыба продолжает тянуть в своём ритме до подсечки.
+    const tug=phase==='bite' && profile.sway ? Math.sin(elapsed*.002*profile.rhythm)*smooth : 0;
     const taps = stage.pulses || 0;
     const pulse = Math.sin(progress*Math.PI*2*taps);
     return {
-      depth:previous.depth+(stage.depth-previous.depth)*smooth+pulse*3,
-      side:(previous.side+(stage.side-previous.side)*smooth)*direction,
-      tilt:(previous.tilt+(stage.tilt-previous.tilt)*smooth+pulse*.07)*direction,
+      depth:previous.depth+(stage.depth-previous.depth)*smooth+pulse*3+tug*3,
+      side:(previous.side+(stage.side-previous.side)*smooth+tug*profile.sway*.22)*direction,
+      tilt:(previous.tilt+(stage.tilt-previous.tilt)*smooth+pulse*.07+tug*.085)*direction,
       stage:index, text:stage.text,
       pulse:taps ? index*100+Math.min(taps-1,Math.floor(progress*taps)) : -1
     };
