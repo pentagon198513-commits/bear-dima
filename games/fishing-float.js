@@ -90,15 +90,16 @@
     const waves = [];
 
     function floatAttachment() {
-      const {floatX, floatY, floatTilt, floatSubmerge, waterTime, phase, lastTime, splashTime} = read();
+      const {floatX, floatY, floatTilt, floatSubmerge, waterTime, phase, lastTime, splashTime, scale} = read();
       if (phase !== 'waiting' && phase !== 'nibble' && phase !== 'bite' && phase !== 'fight')
         return {x:floatX, y:floatY};
-      return pose(floatX, floatY, floatTilt, floatSubmerge, waterTime, phase,
+      const eye=pose(0, 0, floatTilt, floatSubmerge, waterTime, phase,
         Math.max(0, lastTime - splashTime) / 1000).attachment;
+      return {x:floatX+eye.x*scale,y:floatY+eye.y*scale};
     }
 
     // Волны остаются там, где поплавок сдвинул воду, а не едут за ним.
-    function wake(ctx, p, depth, time, phase) {
+    function wake(ctx, p, depth, time, phase, scale) {
       const x = p.contactX, y = p.surface;
       const dt = previous ? time - previous.time : Infinity;
       const last = waves[waves.length - 1];
@@ -108,41 +109,33 @@
         const speed = Math.hypot(x - previous.x, depth - previous.depth) / dt;
         const force = limit(speed / 95) * limit((p.tip + 8) / 12);
         if (force > .09 && (!last || time - last.time > .17)) {
-          waves.push({x, y, time, force});
+          waves.push({x, y, time, force, scale});
         }
       }
       previous = {x, y, depth, time, phase};
       while (waves.length && time - waves[0].time >= .8) waves.shift();
       for (const w of waves) {
         const t = (time - w.time) / .8;
-        ripple(ctx, w.x, w.y, 6 + t * (19 + 26 * w.force), (.18 + .48 * w.force) * (1 - t));
+        ripple(ctx, w.x, w.y, w.scale*(6 + t * (19 + 26 * w.force)), (.18 + .48 * w.force) * (1 - t));
       }
     }
 
     function drawFloat() {
       const {ctx, floatX, floatY, floatTilt, floatSubmerge, waterTime, phase,
-        lastTime, splashTime, currentFish, magic} = read();
+        lastTime, splashTime, currentFish, magic, scale} = read();
       if (floatX < 0) return;
       ctx.save();
-      if (phase === 'casting') {
-        previous = null;
-        waves.length = 0;
-        ctx.translate(floatX, floatY);
-        ctx.rotate(-.8 + .25 * Math.sin(waterTime * 8));
-        ctx.scale(.77, .77);
-        body(ctx, magic.colors);
-        ctx.restore();
-        return;
-      }
-      const p = pose(floatX, floatY, floatTilt, floatSubmerge, waterTime, phase,
+      const p = pose(0, 0, floatTilt, floatSubmerge, waterTime, phase,
         Math.max(0, lastTime - splashTime) / 1000);
+      wake(ctx, {contactX:floatX+p.contactX*scale,surface:floatY+p.surface*scale,tip:p.tip},
+        floatSubmerge, waterTime, phase, scale);
+      ctx.translate(floatX,floatY);
+      ctx.scale(scale,scale);
       if (currentFish?.id === 'gold' && ['nibble','bite','fight'].includes(phase)) {
         ctx.save();
-        ctx.translate(floatX, floatY);
         magic.sparkle(ctx, waterTime);
         ctx.restore();
       }
-      wake(ctx, p, floatSubmerge, waterTime, phase);
       const visible = limit((p.tip + 1) / 6);
       const width = 3 + 6 * limit((p.surface - p.cy + 11) / 14) * limit((15 + p.cy - p.surface) / 7);
       ctx.globalAlpha = .26 * visible;
@@ -171,10 +164,10 @@
     }
 
     function drawSplash() {
-      const {ctx, splashTime, splashX, splashY, phase, lastTime} = read();
+      const {ctx, splashTime, splashX, splashY, phase, lastTime, scale:perspective} = read();
       const t = Math.max(0, lastTime - splashTime) / 600;
       if (t >= 1) return;
-      const scale = phase === 'pulling' ? 1.25 : phase === 'fight' ? 1 : .73;
+      const scale = phase === 'pulling' ? 1 : (phase === 'fight' ? 1 : .73)*perspective;
       ctx.save();
       ctx.translate(splashX, splashY + (phase === 'fight' ? 0 : 5));
       ctx.scale(scale, scale);
@@ -197,7 +190,17 @@
       ctx.restore();
     }
 
-    return {drawFloat, drawSplash, floatAttachment};
+    function drawAirFloat(x,y,angle,size){
+      const {ctx,magic}=read();
+      ctx.save();
+      ctx.translate(x,y);
+      ctx.rotate(angle);
+      ctx.scale(size,size);
+      body(ctx,magic.colors);
+      ctx.restore();
+    }
+
+    return {drawFloat, drawSplash, floatAttachment, drawAirFloat};
   }
 
   window.FishingFloat = {create};
