@@ -75,13 +75,26 @@
       }
     }
 
-    for (const action of ['Left','Right','Gas','Brake','Tilt']){
+    const directions=['Left','Right','Gas','Brake'];
+    function releasePointer(event){
+      for(const action of directions){
+        if(held[action].delete(event.pointerId)) paint(action);
+      }
+    }
+    // Убираем нажатие даже при отпускании за кнопкой и при потере захвата браузером.
+    for (const name of ['pointerup','pointercancel']){
+      window.addEventListener(name,releasePointer,true);
+    }
+    for (const action of [...directions,'Tilt']){
       const button = buttons[action] = root.querySelector('#helm' + action);
       const sources = held[action] = new Set();
+      if(action==='Tilt') continue;
+      button.addEventListener('contextmenu',event=>event.preventDefault());
       button.addEventListener('pointerdown', event => {
         if (!enabled || event.button !== 0) return;
-        if (action !== 'Tilt') event.preventDefault(); // Для запроса доступа оставляем обычный щелчок.
-        button.setPointerCapture?.(event.pointerId); // Получим отпускание и за краем кнопки.
+        event.preventDefault();
+        releasePointer(event);
+        try {button.setPointerCapture?.(event.pointerId);} catch {return;}
         sources.add(event.pointerId);
         paint(action);
       });
@@ -91,6 +104,12 @@
       for (const name of ['pointerup','pointercancel','lostpointercapture']){
         button.addEventListener(name, release);
       }
+      button.addEventListener('pointermove',event=>{
+        if(!sources.has(event.pointerId)) return;
+        const r=button.getBoundingClientRect();
+        const dx=event.clientX-(r.left+r.width/2),dy=event.clientY-(r.top+r.height/2);
+        if(event.buttons===0 || Math.hypot(dx,dy)>r.width/2+12) release(event);
+      });
     }
     buttons.Tilt.addEventListener('click', toggleTilt);
 
@@ -148,13 +167,16 @@
     }
 
     function step(dt, target, turn){
-      state.steer += (turn - state.steer) * (1 - Math.exp(-10 * dt)); // Плавно перекладываем руль.
+      // Набираем угол плавно, а после отпускания быстрее возвращаем руль в центр.
+      const rateSteer=turn && turn*state.steer>=0 ? 4.2 : 9;
+      state.steer += (turn - state.steer) * (1 - Math.exp(-rateSteer * dt));
       if (!turn && Math.abs(state.steer) < .001) state.steer = 0;
-      state.heading += state.steer * 1.65 * dt; // Поворот доступен даже без газа.
       const speed = state.speed;
-      const rate = !target ? 3.5 : speed * target < 0 ? 11 : target > 0 ? 6 : 4;
+      const rate = !target ? 3.5+.7*Math.abs(speed) : speed * target < 0 ? 11 : target > 0 ? 6 : 4;
       state.speed += clamp(target - speed, rate * dt); // Торможение сильнее свободного хода.
       const distance = (speed + state.speed) * .5 * dt; // Путь по средней скорости за шаг.
+      // На стоянке вращается только руль. Задний ход меняет направление дуги.
+      state.heading += state.steer * distance * .62 / (3.4 + Math.abs(speed));
       if (distance && !move(distance)) state.speed = 0;
     }
 

@@ -125,6 +125,13 @@ for (const file of ['index.html', ...fs.readdirSync(path.join(root, 'games')).fi
 const fishing = loadGame('games/fishing.html', `{
   missedBite, update, loop, doCatch, resize, hookIt, reelTap,
   crank:()=>crankAngle,
+  fishOnScreen(){
+    const draw=drawFishByName;
+    let count=0;
+    drawFishByName=()=>count++;
+    try {render();} finally {drawFishByName=draw;}
+    return count;
+  },
   catchSize:()=>liftPose.size,
   shoreSize:()=>shoreSize(currentFish),
   species:FishingSpecies, baits:FishingBait, logbook, pickFish, toReady, startCharge,
@@ -177,6 +184,7 @@ for(const fps of [30,60,120]){
   for(let index=0;index<species.fish.length;index++){
     const fish=species.fish[index];
     fishing.api.prepare(index,index%2?-1:1);
+    assert.equal(fishing.api.fishOnScreen(),0,'При поклёвке рыба не видна');
     const selected=fishing.api.stats().id;
     for(let step=0;step<fps*6 && fishing.api.phase()==='nibble';step++) fishing.step(1000/fps);
     assert.equal(fishing.api.phase(),'bite',fish.name+': должна начаться поклёвка');
@@ -184,6 +192,7 @@ for(const fps of [30,60,120]){
     fishing.api.paint(index);
     fishing.api.hookIt();
     if(fish.junk){ assert.equal(fishing.api.phase(),'catch'); continue; }
+    assert.equal(fishing.api.fishOnScreen(),0,'При вываживании рыба под водой');
     const before=fishing.api.stats().remaining;
     fishing.api.reelTap(); const firstTap=fishing.api.stats().remaining;
     fishing.api.reelTap();
@@ -199,6 +208,9 @@ for(const fps of [30,60,120]){
     assert.equal(fishing.api.phase(),'pulling',fish.name+': должна вылавливаться при спокойной ловле, '+fps+' кадров/с '+JSON.stringify(fishing.api.stats()));
     assert.ok(fishing.api.catchSize()>=fishing.api.shoreSize()*.99,'Улов не мельчает на выходе из воды');
     const initialSize=fishing.api.catchSize();
+    assert.equal(fishing.api.fishOnScreen(),0,'До всплеска улов ещё скрыт');
+    fishing.step(600);
+    assert.equal(fishing.api.fishOnScreen(),1,'Рыба показывается из воды при подъёме');
     assert.ok(fishing.api.stats().elapsed>=species.profiles[fish.id].minFight*1000);
     for(let step=0;step<fps*3 && fishing.api.phase()==='pulling';step++) fishing.step(1000/fps);
     assert.equal(fishing.api.phase(),'catch',fish.name+': должен появиться улов');
