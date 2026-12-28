@@ -14,6 +14,7 @@ function setup(options = {}){
     button.classList = {toggle(name,on){ button[name] = on; }};
     button.setAttribute = (name,value) => { button[name] = value; };
     button.setPointerCapture = id => { button.capture = id; };
+    button.getBoundingClientRect = () => ({left:0,top:0,width:60,height:60});
     buttons[selector.slice('#helm'.length)] = button;
     return button;
   }};
@@ -29,7 +30,7 @@ function setup(options = {}){
   return {...boat,window,document,buttons,messages,timers,send,key,pointer,click,orient};
 }
 
-test('Включение, поворот на месте, разгон, выбег и задний ход', () => {
+test('На стоянке вращается руль, но не корпус. Разгон, выбег и задний ход', () => {
   const {state,enable,key,update,stop,buttons} = setup();
   const initial = {x:0,z:30,heading:0,speed:0,steer:0,tilt:false};
   key('KeyW');
@@ -39,12 +40,12 @@ test('Включение, поворот на месте, разгон, выбе
   assert.deepEqual({...state},initial); // Нажатия до включения не запоминаются.
   key('ArrowRight');
   update(1);
-  assert.ok(state.heading > 1 && state.x === 0 && state.z === 30);
+  assert.ok(state.steer > .95 && state.heading === 0 && state.x === 0 && state.z === 30);
   stop();
   key('KeyW');
   for (let i=0;i<3;i++) update(1);
   assert.equal(state.speed,14);
-  assert.ok(state.x > 20);
+  assert.ok(state.x === 0 && state.z < 6);
   key('KeyW','keyup');
   update(.2);
   assert.ok(state.speed > 0 && state.speed < 14);
@@ -58,6 +59,42 @@ test('Включение, поворот на месте, разгон, выбе
   assert.equal(buttons.Brake.pressed,false);
   update(1);
   assert.deepEqual({...state},{...initial,x,z,heading});
+});
+
+test('Плавная дуга, обратный поворот кормой и короткий выбег', () => {
+  for(const fps of [20,60,120]){
+    const {state,enable,key,update} = setup();
+    enable(true);
+    state.speed=14;
+    key('KeyW'); key('KeyD');
+    for(let i=0;i<fps;i++) update(1/fps);
+    assert.ok(state.heading>.36 && state.heading<.41);
+    key('KeyD','keyup'); key('KeyW','keyup');
+    const course=state.heading;
+    for(let i=0;i<fps*2;i++) update(1/fps);
+    assert.equal(state.speed,0);
+    assert.ok(state.heading-course<.06);
+    const stopped=state.heading;
+    key('KeyD'); key('KeyS');
+    update(1);
+    assert.ok(state.heading<stopped);
+  }
+});
+
+test('Палец сошёл с кнопки или отпущен вне панели', () => {
+  const {enable,buttons,pointer,send,window} = setup();
+  enable(true);
+  pointer('Right',1); pointer('Gas',2);
+  send(buttons.Right,'pointermove',{pointerId:1,buttons:1,clientX:32,clientY:31});
+  assert.equal(buttons.Right.pressed,true);
+  send(buttons.Right,'pointermove',{pointerId:1,buttons:1,clientX:30,clientY:90});
+  assert.equal(buttons.Right.pressed,false);
+  assert.equal(buttons.Gas.pressed,true);
+  send(window,'pointerup',{pointerId:2});
+  assert.equal(buttons.Gas.pressed,false);
+  pointer('Left',3);
+  send(window,'pointercancel',{pointerId:3});
+  assert.equal(buttons.Left.pressed,false);
 });
 
 test('Несколько пальцев, клавиши и потеря фокуса', () => {
@@ -142,14 +179,14 @@ test('Наклон: калибровка, поворот экрана, откл�
   assert.equal(buttons.Tilt['aria-pressed'],'true');
   orient(37);
   update(.2);
-  assert.ok(state.steer > .5);
+  assert.ok(state.steer > .4 && state.steer < .5);
   window.screen = {orientation:{angle:90}};
   orient(37,20);
   update(1);
   assert.equal(state.steer,0);
   orient(37,0);
   update(.2);
-  assert.ok(state.steer < -.5);
+  assert.ok(state.steer < -.4 && state.steer > -.5);
   click();
   orient(30);
   assert.equal(state.tilt,false);

@@ -68,7 +68,7 @@
         }`});
     scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),material));
     return (state,w,h,horizon,focal,time)=>{
-      const scale=Math.min(1.5,1200/w,1280/h);
+      const scale=Math.min(1,1024/w,960/h);
       const width=Math.round(w*scale),height=Math.round(h*scale);
       if(canvas.width!==width || canvas.height!==height) renderer.setSize(width,height,false);
       uniforms.eye.value.set(state.x,state.z,state.heading,time);
@@ -83,7 +83,7 @@
     const state=controls.state,engine=BoatAudio.create();
     const canvas=byId('landmarks'),ctx=canvas.getContext('2d');
     const map=byId('radar').getContext('2d'),bow=byId('bow'),wheel=byId('steering');
-    let active=false,anchored=false,time=0,place=openLake,water;
+    let active=false,anchored=false,time=0,place=openLake,water,lastRadar=-1;
     loadArt();
     try {water=waterSurface(byId('water'));} catch {water=null;}
     function drive(){
@@ -133,7 +133,8 @@
     function frame(dt){
       time+=Math.min(.1,dt);
       if(!anchored){
-        controls.update(dt);
+        // После пропуска кадров не выполняем накопившийся поворот одним скачком.
+        controls.update(Math.min(dt,.08));
         wheel.style.transform='translate(-50%,-50%) rotate('+state.steer*63+'deg)';
         engine.update(sound(),state.speed,state.steer);
         const speed=Math.round(state.speed*3.6)+' км/ч';
@@ -142,10 +143,10 @@
         const edge=Math.hypot(state.x,state.z)>limit-3;
         const name=edge?'Край озера · Поверни':place.fish?place.name+' · '+place.hint:place.name;
         if(byId('location').textContent!==name) byId('location').textContent=name;
-        radar();
+        if(dt===0 || time-lastRadar>=.06){radar();lastRadar=time;}
       }
       const w=innerWidth,h=innerHeight;
-      const pixel=Math.min(devicePixelRatio||1,1.6);
+      const pixel=Math.min(devicePixelRatio||1,1.3,1536/Math.max(w,h));
       if(canvas.width!==Math.round(w*pixel)||canvas.height!==Math.round(h*pixel)){
         canvas.width=Math.round(w*pixel);canvas.height=Math.round(h*pixel);
       }
@@ -160,7 +161,7 @@
       if(sky.naturalWidth){
         // Попеременное отражение панорамы даёт непрерывный обзор на 360 градусов.
         const tw=Math.max(horizon*4.68,w*1.17);
-        const u=.5+state.heading*4/tau+state.x*.00054;
+        const u=.5+state.heading*2/tau+state.x*.00054;
         const center=Math.floor(u);
         for(let i=center-1;i<=center+1;i++){
           ctx.save();ctx.translate(w/2+(i-u)*tw,0);
@@ -185,7 +186,7 @@
         const x=w/2+side*focal/depth-width/2,y=horizon+Math.min(h*.11,2.65*focal/depth);
         ctx.drawImage(image,x,y-height,width,height+1);
         // Отражение слегка колышется и исчезает в глубине.
-        const bands=42;
+        const bands=Math.min(24,Math.ceil(height/6));
         for(let i=0;i<bands;i++){
           const v=i/bands;
           ctx.globalAlpha=.42*(1-v);

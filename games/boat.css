@@ -22,10 +22,12 @@
 #radar{position:absolute;width:clamp(96px,16dvh,136px);right:var(--pad);top:calc(max(12px,env(safe-area-inset-top)) + 58px);filter:drop-shadow(0 3px 5px #00344a65)}
 #location{position:absolute;left:var(--pad);top:calc(max(12px,env(safe-area-inset-top)) + 58px);max-width:calc(100% - 170px);text-align:center;padding:6px 12px;line-height:1.2}
 .helm-drive{display:flex;align-items:center;gap:10px;position:absolute;left:var(--pad);right:max(14px,env(safe-area-inset-right));bottom:calc(var(--edge) + 8px)}
-#helm .helm-drive button{width:var(--key);height:var(--key);border:3px solid white;border-radius:50%;font:700 40px/1 Arial;box-shadow:0 4px 0 #00374c,0 6px 12px #00253855;background:#065886ed}
+#helm .helm-drive{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+#helm .helm-drive button{width:var(--key);height:var(--key);padding:0;border:3px solid white;border-radius:50%;box-shadow:0 4px 0 #00374c,0 6px 12px #00253855;background:#065886;scale:none;appearance:none}
+.helm-drive svg{pointer-events:none;width:62%;height:62%;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;fill:none}
 #helm #helmGas{background:#07825f}
 #helm #helmBrake{margin-left:auto;background:#b13e24}
-#game #helm .helm-drive button.pressed{background:#ffdc54;color:#08374d;transform:translateY(3px);box-shadow:0 1px #073a48}
+#game #helm .helm-drive button.pressed{background:#ffdc54;color:#08374d}
 #helm #anchor{position:absolute;bottom:calc(var(--edge) + 12px);left:50%;transform:translateX(-50%);border:3px solid white;box-shadow:0 4px #b15d08;background:#ffd852;color:#11334a;min-height:62px;padding:5px 20px;gap:6px;font-size:21px}
 #anchor span{font-size:27px}
 @media(max-width:1030px){

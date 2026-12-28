@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="fishing.css?v=1222e">
   <link rel="stylesheet" href="kitchen/kitchen.css?v=1218s">
   <link rel="stylesheet" href="fishing-gold.css?v=1222">
-  <link rel="stylesheet" href="boat.css?v=1228">
+  <link rel="stylesheet" href="boat.css?v=1228b">
   <link rel="stylesheet" href="boat-tackle.css?v=1228">
   <script defer src="three.min.js"></script>
   <!-- Загружаем крупные иллюстрации за время ловли, уступая очередь озеру и рыбам. -->
@@ -37,10 +37,11 @@
     <canvas id="radar" width="240" height="240" aria-label="Карта озера"></canvas>
     <div id="location" role="status"></div>
     <div class="helm-drive">
-      <button id="helmLeft" aria-label="Налево">←</button>
-      <button id="helmRight" aria-label="Направо">→</button>
-      <button id="helmBrake" aria-label="Тормоз и задний ход">↓</button>
-      <button id="helmGas" aria-label="Вперёд">↑</button>
+      <!-- Значки Lucide, лицензия в lucide-LICENSE.txt. -->
+      <button id="helmLeft" aria-label="Налево"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
+      <button id="helmRight" aria-label="Направо"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button>
+      <button id="helmBrake" aria-label="Тормоз и задний ход"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg></button>
+      <button id="helmGas" aria-label="Вперёд"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg></button>
     </div>
     <button id="anchor"><span aria-hidden="true">⚓</span> Рыбачить</button>
   </section>
@@ -163,10 +164,10 @@
 <script src="fishing-bait.js?v=1228"></script>
 <script src="fishing-fight.js?v=1222e"></script>
 <script src="fishing-audio.js?v=1222d"></script>
-<script src="boat-controls.js?v=1228"></script>
+<script src="boat-controls.js?v=1228b"></script>
 <script src="boat-audio.js?v=1228"></script>
 <script src="boat-tackle.js?v=1228"></script>
-<script src="boat-lake.js?v=1228"></script>
+<script src="boat-lake.js?v=1228b"></script>
 <script src="fishing-journal.js?v=1228"></script>
 <script src="fishing-gold.js?v=1222"></script>
 <script src="fishing-kitchen.js?v=1222"></script>
@@ -194,7 +195,7 @@ let floatTilt=0, floatSubmerge=0;
 let waitTimer=0, nibbleEndTime=0, biteEndTime=0;
 let nibbleStartTime=0, biteStartTime=0, nibbleStage=-1, nibblePulse=-1;
 let previousFish='';
-let currentFish=null, visibleFish=[];
+let currentFish=null;
 let tensionPct=30, fight=null, fightEndTime=0;
 let holding=false, nextTurn=Infinity, runHint=false, pulseAt=0;
 let crankAngle=0;
@@ -211,7 +212,7 @@ let castStartX=0, castStartY=0;
 // Подъём рыбы начинается с её последнего положения под водой.
 let pullStart=0, pullDur=2700;
 let pullStartX=0, pullStartY=0;
-let pullAngle=0, pullSide=1, pullRatio=1, liftPose=null;
+let pullSide=1, liftPose=null;
 let pullSplashed=false;
 let fishWag = 0;
 let hiddenAt = null;
@@ -247,10 +248,6 @@ function resize(){
   castStartX*=scaleX; castStartY*=scaleY;
   pullStartX*=scaleX; pullStartY*=scaleY;
   splashX*=scaleX; splashY*=scaleY;
-  visibleFish.forEach(f=>{
-    f.x*=scaleX; f.y*=scaleY;
-    if(f.fromX!==undefined){ f.fromX*=scaleX; f.fromY*=scaleY; }
-  });
   DPR = Math.min(window.devicePixelRatio||1, 2);
   W = window.innerWidth; H = window.innerHeight;
   cv.width = W*DPR; cv.height = H*DPR;
@@ -414,29 +411,9 @@ function arrived(){
   setBanner('🌊 Жди клёва...', 'info', 2000);
   setAction('idle'); showCancel(true);
   waitTimer = performance.now() + (2000 + Math.random()*4000)*(afloat() && boat.place.fish ? .72:1);
-  visibleFish=[];
-  const pool=(afloat()?rig.targets():FishingBait.targets(logbook.bait.id)).filter(f=>f.id!=='gold');
-  const cnt = 2 + Math.floor(Math.random()*3);
-  for(let i=0;i<cnt;i++){
-    const fishType = i===0 && !currentFish.junk ? currentFish : pool[Math.floor(Math.random()*pool.length)];
-    visibleFish.push({
-      x: floatTargetX + (Math.random()-0.5)*W*0.4,
-      y: floatTargetY + 30 + Math.random()*(H*0.25),
-      vx: (Math.random()-0.5)*0.4,
-      size: 14 + Math.random()*22,
-      flip: Math.random()<0.5,
-      wagPhase: Math.random()*Math.PI*2,
-      name: fishType.name
-    });
-  }
 }
 function startNibble(){
   phase='nibble';
-  if(!currentFish.junk && visibleFish.length){
-    const fish=visibleFish[0];
-    fish.fromX=fish.x; fish.fromY=fish.y;
-    fish.flip=fish.x>floatTargetX;
-  }
   if(currentFish.id==='gold') play('magic');
   nibbleStartTime = performance.now();
   nibbleEndTime = nibbleStartTime + currentFish.profile.nibbleMs*currentFish.tempo;
@@ -467,7 +444,6 @@ function hookIt(keepPressed=false){
   phase='fight';
   fight=FishingFight.create(currentFish,Math.max(.15,castPower/100)*(afloat()?rig.rod.power:1));
   if(afloat()) fight.turn*=rig.rod.reel;
-  visibleFish=[];
   tensionPct=24;
   fightStartTime=fightUpdatedAt=performance.now();
   crankAngle=0;
@@ -595,9 +571,8 @@ function fightDisplay(now){
   }
 }
 function startPulling(){
-  const pose=swimmingPose();
-  pullStartX=pose.x; pullStartY=pose.y;
-  pullAngle=pose.angle; pullSide=pose.side; pullRatio=pose.size/shoreSize(currentFish);
+  pullStartX=floatX; pullStartY=floatY;
+  pullSide=currentFish.direction*(fight.number%2?1:-1);
   phase='pulling';
   finishFight();
   setBanner('Вытаскиваем!', 'success',900);
@@ -667,7 +642,7 @@ function reelIn(){
   setAction('cast'); showCancel(false);
   powerMeter.classList.remove('show'); tensionMeter.classList.remove('show'); fightTip.classList.remove('show','run');
   setBanner('Удочка готова', 'info', 1500);
-  floatX=-100; floatY=-100; visibleFish=[]; currentFish=null;
+  floatX=-100; floatY=-100; currentFish=null;
 }
 
 logbook.bind(() => {
@@ -902,22 +877,6 @@ function update(dt){
     floatSubmerge=move.depth*29+move.effort*4;
     floatTilt=move.x*.012;
   }
-  visibleFish.forEach((f,i)=>{
-    if(i===0 && !currentFish.junk && (phase==='nibble' || phase==='bite')){
-      // Рыба подплывает к крючку, а после хватки уходит вместе с ним.
-      const t=phase==='bite'?1:Math.min(1,(performance.now()-nibbleStartTime)/(nibbleEndTime-nibbleStartTime)*1.6);
-      const approach=t*t*(3-2*t);
-      const offset=(f.flip?1:-1)*f.size*.6;
-      f.x=f.fromX+(floatX+offset-f.fromX)*approach;
-      f.y=f.fromY+(floatY+20+floatSubmerge*.52-f.fromY)*approach;
-      f.wagPhase+=dt*currentFish.profile.rhythm;
-      return;
-    }
-    f.x += f.vx*dt*60;
-    f.wagPhase += dt*4;
-    if(f.x<-50) f.x=W+50;
-    if(f.x>W+50) f.x=-50;
-  });
 }
 
 // ============== RENDER ==============
@@ -948,55 +907,23 @@ function shoreSize(fish){
   const room=Math.min(W,570,(H-92)/.98);
   return room*length/2.35;
 }
-function swimmingPose(){
+// До подъёма на поверхности виден только след рывка.
+function drawFightWake(){
   const move=FishingFight.motion(fight,currentFish,performance.now());
-  const near=Math.max(0,1-fight.left/fight.length);
-  const size=shoreSize(currentFish)*(.4+.6*near);
-  const x=Math.min(W-size*1.25,Math.max(size*1.25,floatX));
-  const y=Math.min(H-size*.92-8,floatY+size*.42+move.depth*16);
-  const turn=Math.sin(waterTime*currentFish.profile.rhythm);
-  const angle=turn*(.08+.24*move.effort)+move.depth*.4;
-  const side=currentFish.direction*(fight.number%2?1:-1);
-  return {x,y,size,angle,side,near,move};
-}
-function drawFightingFish(){
-  const {x,y,size,angle,side,near,move}=swimmingPose();
+  if(move.effort<.05)return;
   ctx.save();
-  ctx.translate(x,y);
-  ctx.scale(side,1);
-  ctx.globalAlpha=Math.max(.22,.62+.31*near-.42*move.depth);
-  drawFishByName(ctx,currentFish.name,0,0,size,angle,fishWag);
-  ctx.restore();
-  if(move.effort>.05){
-    ctx.save();
-    ctx.strokeStyle='rgba(233,255,255,.8)';
-    ctx.lineWidth=1.6;
-    for(let i=0;i<9;i++){
-      const t=(waterTime*1.8+i/9)%1;
-      ctx.globalAlpha=(1-t)*move.effort;
-      ctx.beginPath();
-      ctx.arc(x+Math.sin(7*i)*size*.9-move.x*t,y-t*38,1+t*3,0,Math.PI*2);
-      ctx.stroke();
-    }
-    ctx.restore();
+  ctx.strokeStyle='#edffff';
+  ctx.lineWidth=1.3;
+  for(let i=0;i<9;i++){
+    const t=(waterTime*1.8+i/9)%1;
+    const x=floatX+Math.sin(7*i)*17-move.x*t*.46;
+    const y=floatY+6+Math.cos(i*4)*6-10*t;
+    ctx.globalAlpha=(1-t)*move.effort*.8;
+    ctx.beginPath();
+    ctx.ellipse(x,y,1+t*3,1+t,0,0,Math.PI*2);
+    ctx.stroke();
   }
-}
-function drawFishUnder(){
-  if(!visibleFish.length) return;
-  visibleFish.forEach(f=>{
-    ctx.save();
-    ctx.translate(f.x,f.y);
-    if(f.flip) ctx.scale(-1,1);
-    const wag = Math.sin(f.wagPhase)*0.45;
-    ctx.globalAlpha = 0.36;
-    ctx.filter = 'blur(.3px)';
-    drawFishByName(ctx, f.name || 'Карась', 0, 0, f.size*0.72, Math.sin(f.wagPhase)*0.06, wag);
-    ctx.filter = 'none';
-    ctx.globalAlpha = 0.16;
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.ellipse(0,-f.size*.2,f.size*.55,f.size*.08,0,0,Math.PI*2); ctx.fill();
-    ctx.restore();
-  });
+  ctx.restore();
 }
 function drawFloat(){
   if(floatX<0) return;
@@ -1663,7 +1590,7 @@ function drawFishByName(c, name, x, y, sz, angle, wag){
     const xStart=extra?(index-16)%3*384:[0,314,626,940][index%4];
     const cropW=extra?384:[312,310,313,314][index%4];
     const h=248*w/cropW;
-    if(phase==='fight' || phase==='pulling'){
+    if(phase==='pulling'){
       // Движение хвоста затухает к голове, закреплённой на леске.
       for(let i=0;i<24;i++){
         const t=i/24;
@@ -1685,23 +1612,25 @@ function drawFishByName(c, name, x, y, sz, angle, wag){
 }
 function liftFish(t){
   const smooth=v=>v*v*(3-2*v);
-  const rise=smooth(Math.min(1,t/.78));
-  const turn=smooth(Math.min(1,t/.52));
-  const size=shoreSize(currentFish)*(pullRatio+.28*rise);
-  const angle=pullAngle*(1-turn)+turn*(-Math.PI/2+.1*Math.sin(t*17));
+  const rise=smooth(Math.max(0,Math.min(1,(t-.09)/.69)));
+  const size=shoreSize(currentFish)*(1+.09*rise);
+  const angle=-Math.PI/2+.1*Math.sin(t*17);
   const tip=getRodTip();
   const place=W<H?W*.292:Math.max(W*.34,Math.min(W*.448,tip.x));
-  const x=pullStartX+(place-pullStartX)*rise;
   const hang=Math.min(H-1.22*size-12,Math.max(H*.46,tip.y+1.12*size+28));
-  const y=pullStartY+(hang-pullStartY)*rise-Math.sin(rise*Math.PI)*H*.075;
-  liftPose={x,y,size,angle};
-  // Конец лески следует за пастью и при развороте рыбы, и при покачивании.
-  floatX=x+pullSide*Math.cos(angle)*size*1.08;
-  floatY=y+Math.sin(angle)*size*1.08;
+  // Сначала из воды поднимается крючок. Пасть остаётся на конце лески.
+  floatX=pullStartX+(place+pullSide*Math.cos(angle)*size*1.08-pullStartX)*rise;
+  floatY=pullStartY+(hang+Math.sin(angle)*size*1.08-pullStartY)*rise-Math.sin(rise*Math.PI)*H*.075;
+  const x=floatX-pullSide*Math.cos(angle)*size*1.08;
+  const y=floatY-Math.sin(angle)*size*1.08;
+  const surface=pullStartY+Math.max(0,1.3*size+hang-pullStartY)*rise*rise;
+  liftPose={x,y,size,angle,surface};
 }
 function drawFishOnHook(){
-  const {x,y,size,angle}=liftPose;
+  if(!pullSplashed)return;
+  const {x,y,size,angle,surface}=liftPose;
   ctx.save();
+  ctx.beginPath();ctx.rect(0,0,W,surface);ctx.clip();
   ctx.translate(x,y);
   ctx.scale(pullSide,1);
   drawFishByName(ctx,currentFish.name,0,0,size,angle,fishWag);
@@ -1710,13 +1639,13 @@ function drawFishOnHook(){
   ctx.beginPath();
   ctx.arc(floatX,floatY,Math.min(6,size*.07),0,Math.PI);
   ctx.stroke();
-  if(!pullSplashed) return;
   const elapsed=(performance.now()-splashTime)/1000;
   for(let i=0;i<8;i++){
     const age=elapsed-i*.09;
     if(age<0 || age>.55) continue;
     const dx=x+Math.sin(i*4)*size*.38;
     const dy=y+size*(.32+.09*i)+age*age*330;
+    if(dy>surface && y+size>surface) continue;
     ctx.fillStyle='rgba(202,249,255,'+(.88-1.6*age)+')';
     ctx.beginPath();ctx.ellipse(dx,dy,2.4,5,0,0,Math.PI*2);ctx.fill();
   }
@@ -1724,8 +1653,7 @@ function drawFishOnHook(){
 function render(){
   ctx.clearRect(0,0,W,H);
   drawShimmer();
-  if(phase==='fight') drawFightingFish();
-  else drawFishUnder();
+  if(phase==='fight') drawFightWake();
   if(performance.now()-splashTime<600) drawSplash();
 
   if(phase!=='pulling') drawFloat();
