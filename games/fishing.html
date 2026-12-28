@@ -9,6 +9,9 @@
   <link rel="stylesheet" href="fishing.css?v=1222e">
   <link rel="stylesheet" href="kitchen/kitchen.css?v=1218s">
   <link rel="stylesheet" href="fishing-gold.css?v=1222">
+  <link rel="stylesheet" href="boat.css?v=1228">
+  <link rel="stylesheet" href="boat-tackle.css?v=1228">
+  <script defer src="three.min.js"></script>
   <!-- Загружаем крупные иллюстрации за время ловли, уступая очередь озеру и рыбам. -->
   <link rel="preload" as="image" fetchpriority="low" href="kitchen/table.webp">
   <link rel="preload" as="image" fetchpriority="low" href="kitchen/recipes.webp">
@@ -19,7 +22,28 @@
 </head>
 <body>
 <main id="game">
+  <div id="lakeView" hidden>
+    <canvas id="water"></canvas>
+    <canvas id="landmarks"></canvas>
+    <div id="bow"><img src="boat-deck.webp" alt=""><img id="steering" src="boat-wheel.webp" alt=""></div>
+  </div>
   <canvas id="cv"></canvas>
+  <section id="helm" hidden aria-label="Управление катером">
+    <div class="helm-top">
+      <button id="dock">‹ На берег</button>
+      <strong id="boatSpeed">0 км/ч</strong>
+      <button id="helmTilt" aria-pressed="false" title="Управление наклоном телефона">Наклон</button>
+    </div>
+    <canvas id="radar" width="240" height="240" aria-label="Карта озера"></canvas>
+    <div id="location" role="status"></div>
+    <div class="helm-drive">
+      <button id="helmLeft" aria-label="Налево">←</button>
+      <button id="helmRight" aria-label="Направо">→</button>
+      <button id="helmBrake" aria-label="Тормоз и задний ход">↓</button>
+      <button id="helmGas" aria-label="Вперёд">↑</button>
+    </div>
+    <button id="anchor"><span aria-hidden="true">⚓</span> Рыбачить</button>
+  </section>
   <header>
     <a class="round" href="../index.html" aria-label="В главное меню" title="В главное меню">‹</a>
     <div class="hud">
@@ -32,16 +56,18 @@
   <div class="banner" id="banner" role="status"></div>
   <button id="vibrate" hidden aria-pressed="true">Вибрация</button>
   <button id="kitchenBtn" class="cook" hidden>Кухня</button>
+  <button id="boatBtn" hidden aria-label="Порыбачить на катере" title="Порыбачить на катере"><img src="boat-icon.webp" alt=""><span>Катер</span></button>
+  <button id="rigBtn" hidden><span id="rigArt"></span><span>Снасти<b id="rigName"></b></span></button>
   <div id="gear" hidden>
     <button id="journalBtn"><span class="book" aria-hidden="true">📖</span>Мой улов <small id="collection"></small></button>
-    <button id="baitBtn"><span id="onHook"></span><span>Наживка<b id="baitName"></b></span><span aria-hidden="true">›</span></button>
+    <button id="baitBtn"><span id="onHook"></span><span><span id="baitLabel">Наживка</span><b id="baitName"></b></span><span aria-hidden="true">›</span></button>
   </div>
   <div class="meter" id="powerMeter">
     <div class="meter-fill" id="powerFill"></div>
     <div class="meter-label">Сила заброса</div>
   </div>
   <div id="shore" hidden>
-    <div><span>До берега</span><strong id="meters"></strong></div>
+    <div><span id="distanceTitle">До берега</span><strong id="meters"></strong></div>
     <div class="track"><div id="progress"></div></div>
   </div>
   <div class="meter" id="tensionMeter">
@@ -134,10 +160,14 @@
   </dialog>
 </main>
 <script src="fishing-species.js?v=1222c"></script>
-<script src="fishing-bait.js?v=1222"></script>
+<script src="fishing-bait.js?v=1228"></script>
 <script src="fishing-fight.js?v=1222e"></script>
 <script src="fishing-audio.js?v=1222d"></script>
-<script src="fishing-journal.js?v=1222"></script>
+<script src="boat-controls.js?v=1228"></script>
+<script src="boat-audio.js?v=1228"></script>
+<script src="boat-tackle.js?v=1228"></script>
+<script src="boat-lake.js?v=1228"></script>
+<script src="fishing-journal.js?v=1228"></script>
 <script src="fishing-gold.js?v=1222"></script>
 <script src="fishing-kitchen.js?v=1222"></script>
 <script>
@@ -152,6 +182,9 @@ let W=0, H=0, DPR=1;
 let phase = 'menu'; // menu|ready|charging|casting|waiting|nibble|bite|fight|catch|miss
 let score = 0, caught = 0;
 const logbook = FishingJournal.create();
+let boat=null,rig=null;
+const afloat=()=>boat?.anchored===true;
+const activeLure=()=>afloat() && rig.lure;
 let record = Number(logbook.read('fishingR2')) || 0;
 let muted = logbook.read('fishingM2')==='1';
 
@@ -191,7 +224,8 @@ const giftFish=new Image();
 giftFish.src='gift-fish.webp';
 const WATER_FISH = FISH.filter(f=>!f.junk);
 function pickFish(){
-  const fish = mkFish(FishingBait.choose(logbook.bait.id, previousFish,Math.random,logbook.streak));
+  const fish = mkFish(afloat()?rig.choose(previousFish,Math.random,logbook.streak,boat.place.fish):
+    FishingBait.choose(logbook.bait.id, previousFish,Math.random,logbook.streak));
   previousFish = fish.name;
   return fish;
 }
@@ -250,6 +284,7 @@ function vibrationLabel(){
   vibration.setAttribute('aria-pressed',String(buzz));
 }
 function haptic(pattern){
+  if(pattern===0 && navigator.userActivation?.hasBeenActive===false)return;
   if(typeof navigator.vibrate!=='function' || (pattern && (!buzz || document.hidden))) return;
   try { navigator.vibrate(pattern); } catch {}
 }
@@ -296,6 +331,8 @@ function setBanner(text, type='info', dur=0){
 function hideBanner(){ banner.classList.remove('show'); }
 
 function setAction(mode){
+  document.getElementById('boatBtn').hidden=mode!=='cast';
+  document.getElementById('rigBtn').hidden=mode!=='cast' || !afloat();
   document.getElementById('gear').hidden=mode!=='cast';
   document.getElementById('kitchenBtn').hidden=mode!=='cast';
   vibration.hidden=mode!=='cast' || typeof navigator.vibrate!=='function';
@@ -359,11 +396,12 @@ function doCast(){
   phase='casting';
   hideBanner(); hideAction();
   play('cast');
-  const power01 = Math.max(0.15, castPower/100);
+  const power01 = Math.max(0.15, castPower/100)*(afloat()?rig.rod.power:1);
   const tip = getRodTip();
   castStartX=tip.x; castStartY=tip.y;
-  floatTargetX = W*0.18 + (W*0.62)*power01;
+  floatTargetX = W*0.18 + (W*0.62)*Math.min(1,power01);
   floatTargetY = H*(0.54 - 0.09*power01);
+  if(afloat()) floatTargetY=Math.max(floatTargetY,H*.49);
   castFlightStart = performance.now();
   castFlightDur = 600 + 200*power01;
   floatX=castStartX; floatY=castStartY;
@@ -375,9 +413,9 @@ function arrived(){
   play('splash');
   setBanner('🌊 Жди клёва...', 'info', 2000);
   setAction('idle'); showCancel(true);
-  waitTimer = performance.now() + 2000 + Math.random()*4000;
+  waitTimer = performance.now() + (2000 + Math.random()*4000)*(afloat() && boat.place.fish ? .72:1);
   visibleFish=[];
-  const pool=FishingBait.targets(logbook.bait.id).filter(f=>f.id!=='gold');
+  const pool=(afloat()?rig.targets():FishingBait.targets(logbook.bait.id)).filter(f=>f.id!=='gold');
   const cnt = 2 + Math.floor(Math.random()*3);
   for(let i=0;i<cnt;i++){
     const fishType = i===0 && !currentFish.junk ? currentFish : pool[Math.floor(Math.random()*pool.length)];
@@ -427,7 +465,8 @@ function missedBite(){
 function hookIt(keepPressed=false){
   if(currentFish.junk){ doCatch(); return; }
   phase='fight';
-  fight=FishingFight.create(currentFish,Math.max(.15,castPower/100));
+  fight=FishingFight.create(currentFish,Math.max(.15,castPower/100)*(afloat()?rig.rod.power:1));
+  if(afloat()) fight.turn*=rig.rod.reel;
   visibleFish=[];
   tensionPct=24;
   fightStartTime=fightUpdatedAt=performance.now();
@@ -506,7 +545,7 @@ function advanceFight(now){
     // Вращение только на активном участке подмотки. Фрикцион отдаёт леску без обратного хода ручки.
     if(holding && !running && tensionPct<56 && !(runHint && tensionPct>31)){
       const winding=Math.max(0,Math.min(end,nextFishRunTime-runWarningMs)-cursor);
-      crankAngle+=winding*.0058;
+      crankAngle+=winding*.0058*(afloat()?rig.rod.reel:1);
     }
     if(running) tensionPct+=FishingFight.run(fight,profile,cursor,end);
     else tensionPct=Math.max(0,tensionPct-(end-cursor)/1000*profile.recovery);
@@ -532,7 +571,7 @@ function fightDisplay(now){
   const prompt=holding?'Отпусти':'Жди';
   if(rest && actionText.textContent!==prompt) actionText.textContent=prompt;
   const tip=rest ? (holding?'Отпусти! ':'')+(warning?'Скоро рывок!':running?fight.label+'!':'Леска натянута!') :
-    !holding?'Зажми «Тяни»':fight.left<1.6?'Ещё чуть-чуть!':'Тяни к берегу';
+    !holding?'Зажми «Тяни»':fight.left<1.6?'Ещё чуть-чуть!':afloat()?'Тяни к катеру':'Тяни к берегу';
   if(fightTip.textContent!==tip) fightTip.textContent=tip;
   fightTip.className='fight-tip show '+(warning?'warning':rest?'run':'pull');
   const pct=Math.min(100,Math.round(tensionPct));
@@ -594,9 +633,10 @@ function showReveal(f){
   document.getElementById('revealName').textContent = f.name;
   document.getElementById('revealBehavior').textContent = f.profile.note;
   hideBanner();
-  document.getElementById('achievement').textContent=logbook.add(f);
+  const lure=activeLure();
+  document.getElementById('achievement').textContent=logbook.add(f,lure?BoatTackle.lures[lure.index].id:null,afloat()?boat.place.name:null);
   latestCatch=f.junk?null:logbook.latest;
-  document.getElementById('caughtBait').textContent='Наживка · '+logbook.bait.name;
+  document.getElementById('caughtBait').textContent=lure?lure.name:'Наживка · '+logbook.bait.name;
   document.getElementById('revealWeight').textContent=logbook.weight(Math.round(f.weight*1000));
   const n=Math.abs(f.points);
   const unit=n%100>=11 && n%100<=14?'очков':n%10===1?'очко':[2,3,4].includes(n%10)?'очка':'очков';
@@ -631,10 +671,38 @@ function reelIn(){
 }
 
 logbook.bind(() => {
+  if(afloat()) rig.useBait();
   play('bait');
   haptic(18);
   setBanner('На крючке · '+logbook.bait.name,'success',2200);
 },cook,magic.visit);
+function refreshRig(){
+  const lure=activeLure();
+  document.getElementById('rigName').textContent=rig.rod.name;
+  document.getElementById('rigArt').replaceChildren(lure?lure.art:rig.rodArt());
+  document.getElementById('baitLabel').textContent=lure?'Сменить на':'Наживка';
+}
+document.addEventListener('boat-tackle-change',refreshRig);
+document.addEventListener('boat-bait-reward',()=>{if(afloat()) rig.useBait();});
+document.getElementById('rigBtn').addEventListener('click',()=>rig.open());
+document.getElementById('boatBtn').addEventListener('click',()=>{
+  if(phase!=='ready') return;
+  if(!rig) rig=BoatTackle.create({logbook,play,localFish:()=>boat.place.fish});
+  if(!boat) boat=BoatLake.create({
+    sound:()=>muted?null:audio(), notify:message=>setBanner(message,'info',2600),
+    onStop(anchored){
+      document.getElementById('distanceTitle').textContent=anchored?'До катера':'До берега';
+      document.querySelector('#boatBtn span').textContent=anchored?'За руль':'Катер';
+      document.getElementById('boatBtn').setAttribute('aria-label',anchored?'За руль':'Порыбачить на катере');
+      refreshRig();
+      reelIn();
+      setBanner(anchored?boat.place.name+' · '+rig.rod.name:'На берегу','success',1700);
+    }
+  });
+  phase='driving';
+  hideBanner();
+  boat.drive();
+});
 toReady();
 if(window.location?.hash==='#cook') logbook.openKitchen();
 
@@ -1007,12 +1075,21 @@ const baitArt=new Image();
 baitArt.src='baits.webp';
 const giftBait=new Image();
 giftBait.src='gift-baits.webp';
+const lureArt=new Image();
+lureArt.src='boat-lures.webp';
 function drawBait(){
   const tip=getRodTip(), length=Math.min(H*.13,88);
   const x=tip.x+Math.sin(waterTime*2)*6, y=tip.y+length;
   ctx.save();
   ctx.strokeStyle='#ffffffed'; ctx.lineWidth=1.6;
   ctx.beginPath(); ctx.moveTo(tip.x,tip.y); ctx.lineTo(x,y); ctx.stroke();
+  const lure=activeLure();
+  if(lure && lureArt.naturalWidth){
+    const i=lure.index;
+    ctx.drawImage(lureArt,i%3*256,Math.floor(i/3)*256,256,256,x-26,y-11,49,49);
+    ctx.restore();
+    return;
+  }
   ctx.strokeStyle='#10343b'; ctx.lineWidth=2.8;
   ctx.beginPath(); ctx.moveTo(x,y-12);ctx.lineTo(x,y+7);
   ctx.arc(x-7,y+7,7,0,Math.PI);ctx.lineTo(x-14,y-2);ctx.stroke();
@@ -1102,7 +1179,7 @@ function drawRod(){
     ctx.fill();
   }
   strip(-1,1,'#0c1015');
-  strip(-.77,.76,'#272c34');
+  strip(-.77,.76,afloat()?rig.rod.color:'#272c34');
   strip(-.48,.24,'#464e59');
   strip(-.28,-.06,'#d7e4ea');
   strip(.57,.74,'#535965');
@@ -1663,7 +1740,10 @@ function loop(now){
   // Натяжение зависит от прошедшего времени, а не от частоты отрисовки.
   const dt = Math.max(0,Math.min(1,(now-lastTime)/1000));
   lastTime = now;
-  if(!document.hidden && !kitchen.open && !tank.open){ update(dt); render(); }
+  if(!document.hidden && !kitchen.open && !tank.open){
+    if(boat?.active) boat.frame(dt);
+    if(phase!=='driving'){update(dt);render();}
+  }
   requestAnimationFrame(loop);
 }
 document.addEventListener('visibilitychange', ()=>{
