@@ -122,6 +122,47 @@ for (const file of ['index.html', ...fs.readdirSync(path.join(root, 'games')).fi
   assert.equal(entries.at(-1).bait,'worm');
 }
 
+// Сопоставляем полёт, видимый масштаб и реальную длину вываживания.
+const casting=loadGame('games/fishing.html',`{
+  update,resize,toReady,startCharge,releaseCharge,hookIt,
+  inspect(){
+    const rod=rodPath();
+    return {phase,meters:castMeters,ms:castFlightDur,scale:viewScale(),x:floatX,y:floatY,
+      line:fight?.length,rod:rod.points,grip:rod.grip,catchWidth:shoreSize({id:'pike',weight:4})*2.35};
+  },
+  forceBite(){currentFish=mkFish(FISH[3]);hookIt();},
+  pull(){fight.left=1;}
+}`,{fishingM2:'1'});
+for(const [w,h] of [[320,568],[390,844],[568,320],[844,390],[768,1024],[1280,800]]){
+  casting.viewport(w,h);
+  const shots=[];
+  for(const ms of [0,250,750]){
+    casting.api.toReady();
+    casting.api.startCharge();
+    casting.step(ms);
+    casting.api.releaseCharge();
+    const start=casting.api.inspect();
+    casting.step(start.ms-1);
+    assert.equal(casting.api.inspect().phase,'casting');
+    casting.step(2);
+    const shot=casting.api.inspect();
+    assert.equal(shot.phase,'waiting');
+    assert.ok(shot.y>h*.38 && shot.y<h*.7);
+    assert.ok(shot.rod.every(p=>Math.hypot(p.x-shot.x,p.y-shot.y)>30),'Поплавок отделён от удочки');
+    assert.ok(shot.catchWidth<w*.41 && shot.catchWidth<shot.grip.scale*390,'Улов соразмерен рукояти');
+    casting.api.forceBite();
+    assert.equal(casting.api.inspect().line,shot.meters);
+    casting.api.pull();
+    assert.ok(casting.api.inspect().scale>=shot.scale);
+    shots.push(shot);
+  }
+  const [short,mid,far]=shots;
+  assert.equal(short.meters,4);
+  assert.equal(far.meters,30);
+  assert.ok(short.ms<mid.ms && far.ms>short.ms*3);
+  assert.ok(short.y>mid.y && mid.y>far.y && short.scale>far.scale*1.9);
+}
+
 const fishing = loadGame('games/fishing.html', `{
   missedBite, update, loop, doCatch, resize, hookIt, reelTap,
   crank:()=>crankAngle,

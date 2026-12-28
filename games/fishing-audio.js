@@ -16,7 +16,7 @@
     return {noise, last: new Map()}; // Пока ни один звук не проигран.
   }
 
-  function play(ctx, event) { // Контекст уже запущен игрой.
+  function play(ctx, event, details={}) { // Контекст уже запущен игрой.
     if (!ctx || ctx.state !== 'running' || !gaps.has(event)) return; // Не будим игру на паузе.
     if (!states.has(ctx)) states.set(ctx, makeState(ctx)); // Заполняем буфер только один раз.
     const {noise, last} = states.get(ctx); // Берём данные именно этой игры.
@@ -32,6 +32,7 @@
       const voice = q ? ctx.createBiquadFilter() : source; // У шума выделяем нужную полосу частот.
       if (q) { // Берём новый фрагмент шума при каждом запуске.
         source.buffer = noise; // Сам буфер остаётся общим.
+        source.loop = length > noise.duration;
         voice.type = 'bandpass'; // Убираем гул снизу и резкое шипение сверху.
         voice.Q.value = q; // Чем больше число, тем звонче звук.
         source.connect(voice); // Пропускаем шум через фильтр.
@@ -49,7 +50,7 @@
       level.gain.linearRampToValueAtTime(0, end); // Последние четыре миллисекунды доводим до нуля.
       voice.connect(level); // Управляем громкостью после фильтра.
       level.connect(ctx.destination); // Используем выход игры.
-      if (q) source.start(start, Math.random() * (noise.duration - length)); // Меняем рисунок шума.
+      if (q) source.start(start, Math.random() * Math.max(0,noise.duration - length));
       else source.start(start); // Ноту начинаем с нулевой фазы.
       source.stop(end); // После остановки на узлы больше нет ссылок из игры.
     }
@@ -107,17 +108,23 @@
         note(0,785,.18,.052);
         note(.06,1175,.18,.03);
         break;
-      case 'cast': // Взмах удочки и сход лески.
-        layer(0, .28, .065, .27, 1150, 290, .85); // Воздушный взмах.
-        layer(.048, .23, .024, .085, 2450, 820, 2); // Шорох лески.
+      case 'cast': {
+        const depth=details.depth||0, flight=(details.seconds||.6)-.06;
+        layer(0,.22+.1*depth,.062,.17+.14*depth,930+520*depth,290,.85);
+        // Шелест сходит на нет к моменту касания воды.
+        layer(.06,flight,.065,.053+.044*depth,2750+930*depth,790,1.65,flight*.34);
+        layer(.09,flight-.03,.09,.032+.025*depth,1200,420,.82,flight*.18);
         break;
-      case 'splash': // Удар по поверхности, брызги и капли.
-        layer(0, .34, .012, .4, 540, 155, .72); // Низкий всплеск.
-        layer(.012, .27, .036, .16, 2300, 720, .95); // Рассыпающиеся брызги.
-        bubble(.008, 195, .085); // Погружение поплавка.
-        bubble(.063, 365, .05); // Воздух выходит из воды.
-        bubble(.115 + Math.random() * .04, 610, .032); // Последняя капля.
+      }
+      case 'splash': {
+        const depth=details.depth||0, volume=1-.44*depth;
+        layer(0,.34,.012,.4*volume,540,155,.72);
+        layer(.012,.27,.036,.16*volume,2300-850*depth,720,.95);
+        bubble(.008,195,.085*volume);
+        bubble(.063,365,.05*volume);
+        bubble(.115+Math.random()*.04,610,.032*volume);
         break;
+      }
       case 'nibble': // Едва заметное касание поплавка.
         bubble(0, 465, .046); // Один тихий звук на одно касание.
         break;

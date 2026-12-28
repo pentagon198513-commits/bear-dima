@@ -65,7 +65,7 @@
   </div>
   <div class="meter" id="powerMeter">
     <div class="meter-fill" id="powerFill"></div>
-    <div class="meter-label">Сила заброса</div>
+    <div class="meter-label" id="powerLabel">Сила заброса</div>
   </div>
   <div id="shore" hidden>
     <div><span id="distanceTitle">До берега</span><strong id="meters"></strong></div>
@@ -162,8 +162,8 @@
 </main>
 <script src="fishing-species.js?v=1222c"></script>
 <script src="fishing-bait.js?v=1228"></script>
-<script src="fishing-fight.js?v=1222e"></script>
-<script src="fishing-audio.js?v=1222d"></script>
+<script src="fishing-fight.js?v=cast2"></script>
+<script src="fishing-audio.js?v=cast2"></script>
 <script src="boat-controls.js?v=1228b"></script>
 <script src="boat-audio.js?v=1228"></script>
 <script src="boat-tackle.js?v=1228"></script>
@@ -172,8 +172,8 @@
 <script src="fishing-gold.js?v=1222"></script>
 <script src="fishing-kitchen.js?v=1222"></script>
 <script src="fishing-atlas.js?v=motion1"></script>
-<script src="fishing-hook.js?v=motion1"></script>
-<script src="fishing-float.js?v=motion1"></script>
+<script src="fishing-hook.js?v=cast2"></script>
+<script src="fishing-float.js?v=cast2"></script>
 <script>
 (function(){
 'use strict';
@@ -211,6 +211,7 @@ let fightStartTime=0, fightUpdatedAt=0, lastReelTapAt=-Infinity;
 let lastTime=performance.now(), waterTime=0;
 let splashTime=-999, splashX=0, splashY=0;
 let castFlightStart=0, castFlightDur=700;
+let castMeters=4,castDepth=0,flightProgress=0;
 let castStartX=0, castStartY=0;
 // Подъём рыбы начинается с её последнего положения под водой.
 let pullStart=0, pullDur=2700;
@@ -253,6 +254,10 @@ function resize(){
   splashX*=scaleX; splashY*=scaleY;
   DPR = Math.min(window.devicePixelRatio||1, 2);
   W = window.innerWidth; H = window.innerHeight;
+  if(['casting','waiting','nibble','bite','fight'].includes(phase)){
+    aimCast();
+    if(phase==='waiting'){floatX=floatTargetX;floatY=floatTargetY;}
+  }
   cv.width = W*DPR; cv.height = H*DPR;
   cv.style.width = W+'px'; cv.style.height = H+'px';
   ctx.setTransform(DPR,0,0,DPR,0,0);
@@ -273,8 +278,8 @@ function audio(){
     return _ac;
   }catch(e){ return null; }
 }
-function play(event){
-  if(!muted && window.FishingAudio) FishingAudio.play(audio(),event);
+function play(event,details){
+  if(!muted && window.FishingAudio) FishingAudio.play(audio(),event,details);
 }
 
 const vibration=document.getElementById('vibrate');
@@ -303,6 +308,7 @@ const actionIco = document.getElementById('actionIco');
 const actionText = document.getElementById('actionText');
 const cancelBtn = document.getElementById('cancelBtn');
 const powerMeter = document.getElementById('powerMeter');
+const powerLabel = document.getElementById('powerLabel');
 const powerFill = document.getElementById('powerFill');
 const tensionMeter = document.getElementById('tensionMeter');
 const tensionFill = document.getElementById('tensionFill');
@@ -382,37 +388,75 @@ function startCharge(){
   charging=true;
   chargeStart=performance.now();
   castPower=0;
+  powerFill.style.width='0%';
+  powerLabel.textContent='Заброс · 4 м';
   setAction('charge');
   powerMeter.classList.add('show');
   setBanner('Отпусти для заброса', 'info');
 }
 function releaseCharge(){
   if(phase!=='charging') return;
+  measurePower(performance.now());
   charging=false;
   powerMeter.classList.remove('show');
   doCast();
+}
+function measurePower(now){
+  castPower=100*Math.sin(Math.PI*((now-chargeStart)%1500)/1500);
+  castMeters=Math.round(4+.26*castPower*(afloat()?rig.rod.power:1));
+  powerFill.style.width=castPower+'%';
+  powerLabel.textContent='Заброс · '+castMeters+' м';
+}
+// По мере удаления расстояния на воде зрительно сжимаются.
+function depthAt(meters){
+  const d=Math.max(0,Math.min(1,(meters-4)/31));
+  return d*1.65/(1+.65*d);
+}
+function waterY(depth){
+  const far=afloat() ? .449 : .425;
+  const margin=W>=H && H<=500 ? 155 : 175;
+  return H*.64+(Math.max(margin,H*far)-H*.64)*depth;
+}
+function aimCast(){
+  const wide=Math.min(1,Math.max(0,(W/H-.58)/.96));
+  floatTargetX=W*(.21+.095*wide+castDepth*(.125*wide-.055));
+  floatTargetY=waterY(castDepth);
+}
+// Оставляем весь поплавок слева от удилища, даже когда его ведёт вбок.
+function clearOfRod(x,y){
+  const {points,grip}=rodPath();
+  const padding=24+14*viewScale();
+  const top=y-40*viewScale();
+  let right=grip.x+Math.max(0,top-grip.y)*Math.tan(grip.angle)-padding;
+  for(const p of points){
+    if(p.y<top)break;
+    right=Math.min(right,p.x-padding);
+  }
+  return Math.max(22,Math.min(W-22,right,x));
+}
+function viewScale(){
+  const depth=phase==='fight'?depthAt(fight.left):phase==='pulling'?0:castDepth;
+  return 1.12-.65*depth;
 }
 function doCast(){
   const start=baitPosition();
   phase='casting';
   hideBanner(); hideAction();
-  play('cast');
-  const power01 = Math.max(0.15, castPower/100)*(afloat()?rig.rod.power:1);
+  castDepth=depthAt(castMeters);
+  flightProgress=0;
   castStartX=start.x; castStartY=start.y;
-  const far=W<H ? W*.8 : Math.min(W*.71,W-Math.min(W*.4,H*.67)-30);
-  floatTargetX = W*.18+(far-W*.18)*Math.min(1,power01);
-  floatTargetY = H*(0.54 - 0.09*power01);
-  if(afloat()) floatTargetY=Math.max(floatTargetY,H*.49);
+  aimCast();
   castFlightStart = performance.now();
-  castFlightDur = 600 + 200*power01;
+  castFlightDur=440+(castMeters-4)*51;
+  play('cast',{seconds:castFlightDur/1000,depth:castDepth});
   floatX=castStartX; floatY=castStartY;
 }
 function arrived(){
   phase='waiting';
   currentFish = pickFish();
   splashTime=performance.now(); splashX=floatX; splashY=floatY;
-  play('splash');
-  setBanner('🌊 Жди клёва...', 'info', 2000);
+  play('splash',{depth:castDepth});
+  setBanner(castMeters+' м · Жди клёва...', 'info', 2000);
   setAction('idle'); showCancel(true);
   waitTimer = performance.now() + (2000 + Math.random()*4000)*(afloat() && boat.place.fish ? .72:1);
 }
@@ -446,7 +490,7 @@ function missedBite(){
 function hookIt(keepPressed=false){
   if(currentFish.junk){ doCatch(); return; }
   phase='fight';
-  fight=FishingFight.create(currentFish,Math.max(.15,castPower/100)*(afloat()?rig.rod.power:1));
+  fight=FishingFight.create(currentFish,castMeters);
   if(afloat()) fight.turn*=rig.rod.reel;
   tensionPct=24;
   fightStartTime=fightUpdatedAt=performance.now();
@@ -735,8 +779,9 @@ function getHandle(){
   const flight = phase==='casting';
   // При отпускании кнопки игра запрашивает точку старта до запуска таймера полёта.
   const t = flight && floatX>=0 ? Math.max(0,Math.min(1,(lastTime-castFlightStart)/castFlightDur)) : 0;
-  const windup = phase==='charging' || flight ? power*Math.max(0,1-t*5) : 0;
-  const swing = flight ? Math.sin(Math.PI*Math.min(1,t*1.6)) : 0;
+  const release=t*castFlightDur;
+  const windup = phase==='charging' || flight ? power*Math.max(0,1-release/230) : 0;
+  const swing = flight ? (.33+.67*power)*Math.sin(Math.PI*Math.min(1,release/390)) : 0;
   // Под нагрузкой изгибается тонкая вершинка, а не вся рукоять на каждом обороте.
   const hook=phase==='fight' ? Math.min(1,Math.max(0,lastTime-fightStartTime)/310) :
     phase==='pulling'?Math.max(0,1-(lastTime-pullStart)/680):0;
@@ -746,7 +791,7 @@ function getHandle(){
     phase==='pulling' ? .25+.16*hook : 0;
   const breath=Math.sin(waterTime*1.7);
   const angle=(portrait ? .38 : widePhone ? .94 : .58)
-    +(widePhone ? .24 : -.08)*windup+.17*swing-.045*hook+.004*breath;
+    +(widePhone ? .24 : -.08)*windup+(portrait?-.12:.055)*swing-.045*hook+.004*breath;
   const flex=effort*Math.sin(waterTime*(currentFish?.profile.rhythm||4)*1.6);
   const bend=.17+load*(widePhone?1.05:1.28)+.07*flex-.45*windup+.48*swing
     +(flight ? .17*Math.sin(4*Math.PI*t)*(1-t) : 0);
@@ -810,25 +855,25 @@ function update(dt){
     }
     return;
   }
-  if(charging){
-    const el = performance.now() - chargeStart;
-    const cyc = 1500;
-    const pos = (el%cyc)/cyc;
-    castPower = Math.sin(pos*Math.PI)*100;
-    powerFill.style.width = castPower+'%';
-  }
+  if(charging) measurePower(performance.now());
   if(phase==='casting'){
     const t = (performance.now()-castFlightStart)/castFlightDur;
+    flightProgress=Math.min(1,t);
     if(t>=1){
       floatX=floatTargetX; floatY=floatTargetY;
       arrived();
     } else {
-      floatX = castStartX + (floatTargetX-castStartX)*t;
-      const arc = -Math.min(146,H*.19,castStartY*.62)*Math.sin(t*Math.PI);
-      floatY = castStartY + (floatTargetY-castStartY)*t + arc;
+      const progress=t*(1+castDepth*.65*(1-t));
+      const bow=Math.min(W*.135,Math.min(castStartX,floatTargetX)-27);
+      floatX=castStartX+(floatTargetX-castStartX)*progress-Math.max(0,bow)*Math.sin(t*Math.PI)*castDepth;
+      const height=Math.min(H*(.055+.16*castDepth),castStartY*.68);
+      floatY=castStartY+(floatTargetY-castStartY)*progress-4*height*t*(1-t);
     }
   }
-  if(phase==='waiting' && performance.now()>=waitTimer) startNibble();
+  if(phase==='waiting'){
+    floatX=clearOfRod(floatTargetX,floatTargetY);
+    if(performance.now()>=waitTimer) startNibble();
+  }
   if(phase==='nibble' && performance.now()>=nibbleEndTime){
     startBite();
   }
@@ -837,7 +882,7 @@ function update(dt){
     const pose=FishingSpecies.pose(currentFish.profile,phase,
       now-(phase==='nibble'?nibbleStartTime:biteStartTime),currentFish.tempo,currentFish.direction);
     floatSubmerge=pose.depth; floatTilt=pose.tilt;
-    floatX=Math.max(22,Math.min(W-22,floatTargetX+pose.side));
+    floatX=clearOfRod(floatTargetX+pose.side*viewScale(),floatTargetY);
     floatY=floatTargetY;
     if(phase==='nibble'){
       if(nibbleStage!==pose.stage){
@@ -872,15 +917,12 @@ function update(dt){
     fightDisplay(now);
     const wave=(now-fightStartTime)/1000*profile.rhythm;
     const move=FishingFight.motion(fight,currentFish,now);
-    const near=1-fight.left/fight.length;
-    const targetX=floatTargetX+(W*(W<H?.39:.42)-floatTargetX)*near+move.x+Math.sin(wave)*6;
-    const startY=Math.min(floatTargetY,H*.49);
-    // У берега оставляем между рыбой и кистями место для подъёма на леске.
-    const targetY=startY+(H*.52-startY)*near+Math.cos(wave*.8)*2;
+    const near=Math.max(0,1-fight.left/fight.length);
+    const targetX=floatTargetX+(W*(W<H?.32:.4)-floatTargetX)*near+(move.x+Math.sin(wave)*6)*viewScale();
+    const targetY=waterY(depthAt(fight.left))+Math.cos(wave*.8)*2;
     const smooth=1-Math.exp(-dt*12);
-    const right=W<H?W-22:Math.max(W*.5,W-Math.min(W*.4,H*.67)-26);
-    floatX=Math.max(22,Math.min(right,floatX+(targetX-floatX)*smooth));
-    floatY=H<=500 && W>H ? H*(.52+.02*near) : Math.min(H*.49+20,targetY);
+    floatY+=(targetY-floatY)*smooth;
+    floatX=clearOfRod(floatX+(targetX-floatX)*smooth,floatY);
     floatSubmerge=move.depth*29+move.effort*4;
     floatTilt=move.x*.012;
   }
@@ -910,9 +952,8 @@ function shoreSize(fish){
   // Длина растёт медленнее массы. Вытянутые рыбы при том же весе длиннее широких.
   const shape=['pike','sturgeon','burbot','asp','zander'].includes(fish.id)?1.1:
     ['crucian','gold','bream'].includes(fish.id)?.92:1;
-  const length=(.24+.215*Math.cbrt(fish.weight))*shape;
-  const room=Math.min(W,570,(H-92)/.98);
-  return room*length/2.35;
+  const length=(102+143*Math.cbrt(fish.weight))*shape;
+  return Math.min(length*getHandle().scale,W*.4,H*.35)/2.35;
 }
 // До подъёма на поверхности виден только след рывка.
 function drawFightWake(){
@@ -932,12 +973,12 @@ function drawFightWake(){
   }
   ctx.restore();
 }
-const {drawFloat,drawSplash,floatAttachment}=FishingFloat.create(()=>({
+const {drawFloat,drawSplash,floatAttachment,drawAirFloat}=FishingFloat.create(()=>({
   ctx,phase,waterTime,lastTime,floatX,floatY,floatTilt,floatSubmerge,
-  splashTime,splashX,splashY,currentFish,magic
+  splashTime,splashX,splashY,currentFish,magic,scale:viewScale()
 }));
 const {drawBait,drawCastBait,baitPosition}=FishingHook.create(()=>({
-  ctx,W,H,getRodTip,waterTime,phase,castPower,activeLure,logbook,floatTargetX,strokeFilament
+  ctx,W,H,getRodTip,waterTime,phase,castPower,activeLure,logbook,floatTargetX,strokeFilament,castDepth,drawAirFloat
 }));
 
 function drawLine(){
@@ -947,14 +988,27 @@ function drawLine(){
   const airborne = phase==='casting';
   const end=floatAttachment();
   const length = Math.hypot(end.x-tip.x,end.y-tip.y);
-  const sag = Math.min(length*.21, tight ? 2 : airborne ? 40 : 19);
-  const drift = tight ? 0 : Math.sin(waterTime*2)*sag*.35;
+  const arc=airborne?Math.sin(flightProgress*Math.PI):0;
+  const sag=Math.min(length*.28,tight?2:16+arc*(18+castDepth*38));
+  const drift=tight?0:Math.sin(waterTime*2)*sag*.35-arc*24;
+  const cx=(tip.x+end.x)/2+drift,cy=(tip.y+end.y)/2+sag;
   ctx.save();
   ctx.beginPath();
   ctx.moveTo(tip.x,tip.y);
-  ctx.quadraticCurveTo((tip.x+end.x)/2+drift,(tip.y+end.y)/2+sag,end.x,end.y);
-  strokeFilament(tight ? 1.35 : 1.1);
+  ctx.quadraticCurveTo(cx,cy,end.x,end.y);
+  const perspective=airborne ? 1-(1-viewScale())*flightProgress : viewScale();
+  strokeFilament((tight?1.32:1.15)*(.53+.47*perspective));
   ctx.restore();
+  if(airborne){
+    // Поплавок следует за точкой на дуге лески и при приводнении встаёт вертикально.
+    const u=flightProgress;
+    const tail=Math.min(.48,Math.min(H*.14,96)*.48/Math.max(1,length))*(1-u);
+    const head=1-tail;
+    const x=tail*tail*tip.x+2*tail*head*cx+head*head*end.x;
+    const y=tail*tail*tip.y+2*tail*head*cy+head*head*end.y;
+    const angle=Math.atan2(tail*(tip.x-cx)+head*(cx-end.x),tail*(cy-tip.y)+head*(end.y-cy));
+    drawAirFloat(x,y,angle*(1-u*u),.85+(viewScale()-.85)*u);
+  }
 }
 
 function strokeFilament(width){
@@ -1558,7 +1612,7 @@ function drawFishByName(c, name, x, y, sz, angle, wag){
 function liftFish(t){
   const smooth=v=>v*v*(3-2*v);
   const rise=smooth(Math.max(0,Math.min(1,(t-.09)/.69)));
-  const size=shoreSize(currentFish)*(1+.09*rise);
+  const size=shoreSize(currentFish)*(1+.045*rise);
   const sway=.13*Math.sin(t*13)*(1-.55*rise);
   const angle=-Math.PI/2+sway;
   const tip=getRodTip();
@@ -1612,7 +1666,7 @@ function render(){
   if(phase==='fight') drawFightWake();
   if(performance.now()-splashTime<600) drawSplash();
 
-  if(phase==='casting') drawCastBait(floatX,floatY,(performance.now()-castFlightStart)/castFlightDur);
+  if(phase==='casting') drawCastBait(floatX,floatY,flightProgress);
   else if(phase==='ready'||phase==='charging') drawBait();
   else if(phase!=='pulling' && phase!=='catch') drawFloat();
   drawLine();

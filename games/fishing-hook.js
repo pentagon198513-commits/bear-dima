@@ -64,7 +64,7 @@ window.FishingHook = {
       const power = phase==='ready' ? 0 : castPower/100; // Прошлый бросок не влияет на покой.
       const flight = Math.sin(Math.PI*t); // В начале и конце полёта отклонение равно нулю.
       const turn = t ? Math.atan2(floatTargetX-x, H*.12)*flight : 0; // Хвост отстаёт по ходу движения.
-      const size = Math.max(.8, Math.min(1.22, W/390, H/520))*(1-.59*t); // Удаление от берега.
+      const size = Math.max(.8, Math.min(1.22, W/390, H/520))*(1-(.24+.48*state.castDepth)*t); // Вдали наживка меньше.
       ctx.save(); // Не меняем параметры остальной сцены.
       ctx.translate(x, y); ctx.scale(size, size); // Начало координат в узле.
       ctx.rotate(swing(waterTime, power)*(1-t) + turn); // Поворот вокруг ушка.
@@ -93,6 +93,7 @@ window.FishingHook = {
       ctx.save(); // Сохраняем цвет и толщину линий.
       ctx.beginPath(); ctx.moveTo(tip.x, tip.y); ctx.lineTo(x, y); // Натянутая леска.
       strokeFilament(1.1); ctx.restore(); // Такое же покрытие, как в полёте.
+      state.drawAirFloat(tip.x*.48+x*.52,tip.y*.48+y*.52,Math.atan2(tip.x-x,y-tip.y),.85);
       paint(state, x, y, 0); // Наживка под кончиком удилища.
     }
 

@@ -25,11 +25,12 @@
     amur:['Уходит в заросли',1.22,.55,.95,[85,54,94]],
     ide:['Идёт кругами',1.07,.33,.53,[34,55,40,52,30]]
   };
-  function create(fish,power){
+  function create(fish,length){
     const [label,side,dive,escape,pulse]=moves[fish.id];
-    const length=6+power*7+Math.min(4,fish.weight*.7);
-    const turns=Math.ceil((fish.profile.minFight*.95+fish.hp*.01)/.21);
-    return {length,left:length,turn:length/turns,label,side,dive,escape,pulse,
+    const turns=Math.ceil((fish.profile.minFight*.95+fish.hp*.01+Math.max(0,length-10)*.095)/.21);
+    // Возвращаем долю лески: у самого берега один рывок не отменяет всю подмотку.
+    const retreat=escape*length/(9+Math.min(4,fish.weight*.7));
+    return {length,left:length,turn:length/turns,label,side,dive,escape:retreat,pulse,
       load:.86+.28*fish.size,runStart:0,runEnd:0,number:0,drag:0};
   }
   function beginRun(f,start,end){
