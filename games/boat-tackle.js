@@ -2,6 +2,16 @@
   'use strict';
 
   const storageKey='fishingBoatTackle1';
+  function remember(rod,lure){
+    try {localStorage.setItem(storageKey,JSON.stringify({rod,lure}));} catch {}
+  }
+  function savedRig(){
+    try {return JSON.parse(localStorage.getItem(storageKey));} catch {return null;}
+  }
+  function useShoreBait(){
+    const saved=savedRig();
+    if(saved?.lure) remember(saved.rod,null);
+  }
   const rods=[
     {name:'Волна',color:'#2385df',power:1,reel:1},
     {name:'Маяк',color:'#f67a22',power:1.2,reel:.9},
@@ -29,14 +39,14 @@
   function art(type,index){
     const span=document.createElement('span');
     span.className='boat-'+type+'-art';
+    if(type==='lure') span.dataset.symbol=index<3?'🎣':'🐟';
     span.setAttribute('aria-hidden','true');
     span.style.backgroundPosition=(index%3)*50+'% '+Math.floor(index/3)*100+'%';
     return span;
   }
 
   function create({logbook,play,localFish=()=>null}){
-    let saved;
-    try { saved=JSON.parse(localStorage.getItem(storageKey)); } catch { /* Играем без сохранения. */ }
+    const saved=savedRig();
     let rod=rods.find(r=>r.color===saved?.rod) || rods[0];
     let lure=makeLure(lures.findIndex(item=>item.id===saved?.lure));
     let pendingRod, pendingIndex;
@@ -129,9 +139,7 @@
     find('.primary').addEventListener('click',()=>{
       rod=pendingRod;
       lure=makeLure(pendingIndex);
-      try {
-        localStorage.setItem(storageKey,JSON.stringify({rod:rod.color,lure:lures[pendingIndex]?.id || null}));
-      } catch { /* Выбор остаётся в памяти до перезагрузки. */ }
+      remember(rod.color,lures[pendingIndex]?.id || null);
       dialog.close();
       document.dispatchEvent(new Event('boat-tackle-change'));
       play?.('bait');
@@ -162,11 +170,11 @@
     function useBait(){
       if(!lure) return;
       lure=null;
-      try {localStorage.setItem(storageKey,JSON.stringify({rod:rod.color,lure:null}));} catch {}
+      remember(rod.color,null);
       document.dispatchEvent(new Event('boat-tackle-change'));
     }
     return {open,useBait,rodArt:()=>art('rod',rods.indexOf(rod)),get rod(){return rod;},get lure(){return lure;},choose,
       targets:()=>targetsFor(lure?.index ?? -1),refresh};
   }
-  window.BoatTackle={create,lures};
+  window.BoatTackle={create,lures,useShoreBait};
 })();

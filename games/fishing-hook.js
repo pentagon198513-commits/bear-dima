@@ -1,6 +1,9 @@
 window.FishingHook = {
   create(read) {
     const baitArt = new Image(), giftBait = new Image(), lureArt = new Image(); // Три набора рисунков.
+    for(const [image,group] of [[baitArt,'regular'],[giftBait,'gift'],[lureArt,'lure']]){
+      image.onerror=()=>document.documentElement.classList.add('missing-'+group);
+    }
     baitArt.src = 'baits.webp'; // Обычная наживка.
     giftBait.src = 'gift-baits.webp'; // Подарки из журнала.
     lureArt.src = 'boat-lures.webp'; // Снасти с лодки.
@@ -12,7 +15,7 @@ window.FishingHook = {
       corn:   [2, 92, 103, 27, -.16], // Стык зёрен.
       fly:    [3, 80, 90, 29, -.25], // Тельце под крыльями.
       minnow: [4, 43, 95, 47, .68], // За головой.
-      meat:   [5, 90, 90, 32, .15], // Центр кусочка.
+      meat:   [5, 92, 83, 46, .12], // Прокол чуть выше середины кусочка.
       spoon:  [6, 175, 37, 46, -.86, true], // Верхнее кольцо блесны.
       shrimp: [7, 100, 62, 38, -.2], // Спинка креветки.
       hopper: [8, 77, 95, 38, .36], // Сразу за головой.
@@ -52,35 +55,74 @@ window.FishingHook = {
       ctx.strokeStyle = '#e3eff2'; ctx.lineWidth = point ? .55 : .85; ctx.stroke(); // Отблеск стали.
     }
 
-    function paint(state, x, y, t) {
-      const {ctx, W, H, waterTime, phase, castPower, activeLure, logbook, floatTargetX} = state; // Снимок кадра.
-      const lure = activeLure(); // Лодочная снасть имеет приоритет.
-      const item = lure ? (lure.index<3 ? spoons : plugs) : baits[logbook.bait.id]; // Опора рисунка.
+    // Пока рисунок загружается или недоступен, показываем саму наживку, а не голый крючок.
+    function backup(ctx,id,lure){
+      if(id==='meat'){
+        ctx.fillStyle='#be302e';ctx.strokeStyle='#7d1b16';ctx.lineWidth=1.5;
+        ctx.fillRect(-13,-10,26,23);ctx.strokeRect(-13,-10,26,23);
+        ctx.lineWidth=2;ctx.strokeStyle='#ffd2bc';ctx.beginPath();
+        ctx.moveTo(-12,-5);ctx.lineTo(-2,1);ctx.lineTo(3,12);
+        ctx.moveTo(-2,1);ctx.lineTo(8,-9);ctx.stroke();
+      }else if(id==='plug'||id==='spoon'){
+        const color=lure?['#bedde6','#f4bd45','#d94230'][lure.index%3]:'#52aac9';
+        ctx.fillStyle=color;ctx.strokeStyle='#143340';ctx.lineWidth=1.5;
+        ctx.beginPath();ctx.ellipse(0,17,id==='plug'?6:8,17,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+        ctx.beginPath();ctx.moveTo(0,34);ctx.arc(-4,38,4,0,Math.PI);ctx.stroke();
+        ctx.fillStyle='#fff';ctx.fillRect(-3,6,2,14);
+      }else{
+        const bait=FishingBait.baits.find(b=>b.id===id);
+        ctx.font='25px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.fillText(bait.icon,0,0);
+      }
+    }
+
+    function drawRig(ctx,bait,lure,time){
+      const item = lure ? (lure.index<3 ? spoons : plugs) : baits[bait.id];
       const [slot, ax, ay, width, tilt, builtIn] = item; // Размер задан до масштабирования.
       const image = lure ? lureArt : slot<6 ? baitArt : giftBait; // У подарков свой набор.
-      const cell = lure ? 256 : 192, index = lure ? lure.index : slot%6; // В каждой строке три ячейки.
-      const loaded = image.naturalWidth>0; // До загрузки показываем пустой крючок.
-      const hook = !builtIn || !loaded; // У блёсен и воблеров крючки уже есть.
+      const index = lure ? lure.index : slot%6;
+      ctx.lineCap=ctx.lineJoin='round';
+      if(!builtIn) steel(ctx,false);
+      ctx.save();
+      if(!builtIn) ctx.translate(-7,21);
+      if(image.naturalWidth && image.naturalHeight){
+        const w=image.naturalWidth/3,h=image.naturalHeight/2,cell=lure?256:192;
+        ctx.rotate(tilt+(builtIn ? .08 : .035)*Math.sin(time));
+        ctx.drawImage(image,index%3*w,Math.floor(index/3)*h,w,h,-ax*width/cell,-ay*width/cell,width,width);
+      }else backup(ctx,lure?(index<3?'spoon':'plug'):bait.id,lure);
+      ctx.restore();
+      if(!builtIn) steel(ctx,true);
+      ctx.fillStyle='#263738';ctx.fillRect(-1.5,-2,3,3);
+      ctx.fillStyle='#f0f3db';ctx.fillRect(-1.5,-1.5,3,.9);
+    }
+
+    let preview;
+    function drawSample(canvas,bait){
+      preview={canvas,bait};
+      const ctx=canvas.getContext('2d');
+      ctx.clearRect(0,0,180,180);
+      ctx.save();
+      const builtIn=baits[bait.id][5];
+      ctx.translate(builtIn?90:108,22);
+      ctx.scale(builtIn?2.45:3.4,builtIn?2.45:3.4);
+      ctx.fillStyle='#395868';ctx.fillRect(-.52,-8,1.04,8);
+      drawRig(ctx,bait,null,0);
+      ctx.restore();
+    }
+    for(const image of [baitArt,giftBait]){
+      image.onload=()=>{if(preview) drawSample(preview.canvas,preview.bait);};
+    }
+
+    function paint(state, x, y, t) {
+      const {ctx, W, H, waterTime, phase, castPower, activeLure, logbook, floatTargetX} = state;
       const power = phase==='ready' ? 0 : castPower/100; // Прошлый бросок не влияет на покой.
       const flight = Math.sin(Math.PI*t); // В начале и конце полёта отклонение равно нулю.
       const turn = t ? Math.atan2(floatTargetX-x, H*.12)*flight : 0; // Хвост отстаёт по ходу движения.
-      const size = Math.max(.8, Math.min(1.22, W/390, H/520))*(1-(.24+.48*state.castDepth)*t); // Вдали наживка меньше.
+      const size = Math.max(.94, Math.min(1.22, W/390, H/520))*(1-(.24+.48*state.castDepth)*t);
       ctx.save(); // Не меняем параметры остальной сцены.
       ctx.translate(x, y); ctx.scale(size, size); // Начало координат в узле.
       ctx.rotate(swing(waterTime, power)*(1-t) + turn); // Поворот вокруг ушка.
-      ctx.lineCap = ctx.lineJoin = 'round'; // Скруглённая проволока.
-      if (hook) steel(ctx, false); // Задняя часть крючка.
-      if (loaded) {
-        ctx.save(); // Вращаем рисунок вокруг точки крепления.
-        if (hook) ctx.translate(-7, 20); // Насаживаем на загиб.
-        ctx.rotate(tilt + (builtIn ? .08 : .035)*Math.sin(waterTime*3+9*t)); // Лёгкое покачивание.
-        ctx.drawImage(image, index%3*cell, Math.floor(index/3)*cell, cell, cell,
-          -ax*width/cell, -ay*width/cell, width, width); // Центр кольца всегда на леске.
-        ctx.restore(); // Возвращаемся к ушку.
-      }
-      if (hook) steel(ctx, true); // Жало видно поверх наживки.
-      ctx.fillStyle = '#263738'; ctx.fillRect(-1.5, -2, 3, 3); // Затянутый узел у кольца.
-      ctx.fillStyle = '#f0f3db'; ctx.fillRect(-1.5, -1.5, 3, .9); // Светлая обмотка.
+      drawRig(ctx,logbook.bait,activeLure(),waterTime*3+9*t);
       ctx.restore(); // Восстанавливаем масштаб сцены.
     }
 
@@ -102,6 +144,6 @@ window.FishingHook = {
       paint(state, x, y, Math.max(0, Math.min(1, t))); // Леску до узла проводит основная игра.
     }
 
-    return {drawBait, drawCastBait, baitPosition}; // Только три точки входа.
+    return {drawBait, drawCastBait, baitPosition, drawSample};
   }
 };
