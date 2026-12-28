@@ -120,6 +120,14 @@ for (const file of ['index.html', ...fs.readdirSync(path.join(root, 'games')).fi
   assert.equal(entries.length,8);
   assert.deepEqual(entries.filter(e=>e.place==='У маяка').map(e=>e.bait),Array.from(BoatTackle.lures,l=>l.id));
   assert.equal(entries.at(-1).bait,'worm');
+  // После явной смены наживки на берегу катер сохраняет удочку, но не прежний воблер.
+  saved.fishingM2='1';
+  const shore=loadGame('games/fishing.html','{logbook}',saved);
+  shore.elements.get('baitBtn').listeners.click();
+  shore.elements.get('baitList').children.find(b=>b.value==='meat').listeners.click();
+  shore.elements.get('attach').listeners.click();
+  assert.equal(open().logbook.bait.id,'meat');
+  assert.deepEqual(JSON.parse(saved.fishingBoatTackle1),{rod:'#f67a22',lure:null});
 }
 
 // Сопоставляем полёт, видимый масштаб и реальную длину вываживания.

@@ -70,11 +70,11 @@ dialog{width:min(94%,510px);max-width:100%;max-height:92vh;max-height:92dvh;over
 .bait-art,.fish-art{display:block;flex:none;width:66px;aspect-ratio:1;background:url(baits.webp) no-repeat;background-size:300% 200%}
 .fish-art{width:94px;background-image:url(fish.webp);background-size:400% 400%}
 #onHook .bait-art{width:52px}
+.missing-regular .bait-art:not(.gift-art),.missing-gift .bait-art.gift-art,.missing-lure .boat-lure-art{display:grid;place-items:center;background:none}
+.missing-regular .bait-art:not(.gift-art)::before,.missing-gift .bait-art.gift-art::before,.missing-lure .boat-lure-art::before{content:attr(data-symbol);font-size:25px;line-height:1}
 #preview{display:flex;align-items:center;position:relative;gap:16px;margin-top:14px;font-size:18px}
-#preview svg{flex:none}
-#sample{position:absolute;left:-4px;top:50%;transform:translateY(-32%);width:50px}
-#sample span{width:100%;animation:attach .3s ease-out}
-@keyframes attach{from{transform:translateY(-18px) rotate(25deg);opacity:.2}}
+#sample{flex:none;width:84px;height:84px}
+@media(max-height:500px),(max-width:359px){#sample{width:65px;height:65px}}
 #also{margin:8px 0 16px}
 #attach{width:100%}
 .tabs{margin:14px 0}

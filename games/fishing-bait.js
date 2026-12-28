@@ -8,12 +8,12 @@
     {id:'fly', name:'Муха', icon:'🪰'},
     {id:'minnow', name:'Живец', icon:'🐟'},
     {id:'meat', name:'Мясо', icon:'🥩'},
-    {id:'spoon', name:'Блесна',unlock:'salmon'},
-    {id:'shrimp', name:'Креветка',unlock:'sturgeon'},
-    {id:'hopper', name:'Кузнечик',unlock:'chub'},
-    {id:'plug', name:'Воблер',unlock:'asp'},
-    {id:'peas', name:'Горох',unlock:'amur'},
-    {id:'cherry', name:'Вишня',unlock:'ide'}
+    {id:'spoon', name:'Блесна',icon:'🎣',unlock:'salmon'},
+    {id:'shrimp', name:'Креветка',icon:'🦐',unlock:'sturgeon'},
+    {id:'hopper', name:'Кузнечик',icon:'🦗',unlock:'chub'},
+    {id:'plug', name:'Воблер',icon:'🐟',unlock:'asp'},
+    {id:'peas', name:'Горох',icon:'🫛',unlock:'amur'},
+    {id:'cherry', name:'Вишня',icon:'🍒',unlock:'ide'}
   ];
 
   // Золотая рыбка участвует в отдельном розыгрыше независимо от повтора.

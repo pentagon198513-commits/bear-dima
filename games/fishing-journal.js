@@ -33,6 +33,7 @@
     const index=extra?position-(isBait?6:16):position;
     const cols=isBait || extra?3:4;
     const icon=node('span','',isBait?'bait-art':'fish-art');
+    if(isBait) icon.dataset.symbol=item.icon;
     if(extra) icon.classList.add('gift-art');
     icon.style.backgroundPosition=(index%cols)*100/(cols-1)+'% '+Math.floor(index/cols)*100/(cols===3?1:3)+'%';
     return icon;
@@ -99,7 +100,7 @@
     function preview(choice){
       pending=choice;
       for(const button of byId('baitList').children) button.setAttribute('aria-pressed',String(button.value===choice.id));
-      byId('sample').replaceChildren(picture(choice,true));
+      drawSample(choice);
       const list=targets(choice.id).filter(f=>f.id!=='gold');
       byId('goldOdds').textContent=streak>=FishingBait.limit?'Следующая — золотая!':'Золотая рыбка · '+FishingBait.goldChance(choice.id)+'%';
       byId('goldAdvice').textContent=streak>=FishingBait.limit?'Подойдёт любая наживка.':
@@ -216,7 +217,9 @@
         byId('baitList').append(button);
       }
     }
-    function bind(onAttach,onCook,onVisit){
+    let drawSample;
+    function bind(onAttach,onCook,onVisit,onPreview){
+      drawSample=onPreview;
       cook=onCook;
       visit=onVisit;
       byId('kitchenBtn').addEventListener('click',openKitchen);
