@@ -125,6 +125,13 @@ for (const file of ['index.html', ...fs.readdirSync(path.join(root, 'games')).fi
 const fishing = loadGame('games/fishing.html', `{
   missedBite, update, loop, doCatch, resize, hookIt, reelTap,
   crank:()=>crankAngle,
+  motion(turn){
+    const saved=crankAngle;
+    crankAngle=turn;
+    const pose={rod:getHandle(),grip:crankPose(turn)};
+    crankAngle=saved;
+    return pose;
+  },
   fishOnScreen(){
     const draw=drawFishByName;
     let count=0;
@@ -270,6 +277,17 @@ const distance=fishing.api.stats().remaining;
 fishing.step(600);
 assert.ok(fishing.api.stats().remaining<distance);
 assert.ok(fishing.api.crank()>0,'При удержании ручка вращается');
+for(const [width,height] of [[320,568],[390,844],[568,320],[844,390],[1280,800]]){
+  fishing.viewport(width,height);
+  const start=fishing.api.motion(0);
+  for(let n=1;n<=12;n++){
+    const pose=fishing.api.motion(n*Math.PI/6);
+    assert.deepEqual(pose.rod,start.rod,'Вращение ручки не двигает рукоять и вершинку');
+    const delta=Math.hypot(pose.grip.x-start.grip.x,pose.grip.y-start.grip.y);
+    assert.ok(n===12?delta<1e-6:delta>10,'Кисть описывает замкнутую дугу');
+  }
+}
+fishing.viewport(390,844);
 const untilRun=fishing.api.deadlines()[2]-fishing.time();
 fishing.step(untilRun-450);
 assert.match(fishing.elements.get('fightTip').textContent,/Скоро рывок/);
