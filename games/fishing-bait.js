@@ -35,17 +35,17 @@
     ['cherry', {ide:12,rudd:3,roach:2,carp:3}]
   ]);
 
-  function weightedFish(baitId, previousName) {
+  function weightedFish(baitId, previousName, local) {
     const boost = boosts.get(baitId) || boosts.get('worm');
     return window.FishingSpecies.fish.map(fish => {
       // Сапогу даём меньше одного шанса на тысячу даже после снижения веса повтора.
-      const base = fish.junk ? .05 : fish.rarity * (boost[fish.id] || 0);
+      const base = fish.junk ? .05 : fish.rarity * (boost[fish.id] || 0)*(local?.includes(fish.id)?3:1);
       return {fish, weight:fish.name === previousName ? base * .25 : base};
     });
   }
 
-  function targets(baitId) {
-    const list=weightedFish(baitId)
+  function targets(baitId,local) {
+    const list=weightedFish(baitId,null,local)
       .filter(item => !item.fish.junk && item.weight>0)
       .sort((a,b) => b.weight - a.weight)
       .map(item => item.fish);
@@ -53,10 +53,10 @@
     return list;
   }
 
-  function choose(baitId, previousName, random = Math.random, streak=0) {
+  function choose(baitId, previousName, random = Math.random, streak=0,local) {
     const chance=goldChance(baitId)/100, roll=random();
     if(streak>=limit || roll<chance) return FishingSpecies.fish.find(f=>f.id==='gold');
-    const pool = weightedFish(baitId, previousName);
+    const pool = weightedFish(baitId, previousName,local);
     let value = (roll-chance)/(1-chance) * pool.reduce((sum,item) => sum + item.weight, 0);
     for (const {fish, weight} of pool) {
       value -= weight;

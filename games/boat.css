@@ -1,0 +1,85 @@
+#boatBtn,#rigBtn{position:absolute;display:flex;align-items:center;justify-content:center;gap:6px;left:174px;bottom:var(--edge);background:#dffaff;color:#053848;border:2px solid white;box-shadow:0 4px #096591;border-radius:17px;font-size:18px;padding:4px 12px;min-height:54px}
+#boatBtn img{width:72px}
+#rigBtn{left:16px;bottom:calc(var(--edge) + 145px);background:#ffdf71;box-shadow:0 4px #a66517;font-size:15px}
+#rigArt>span{width:42px}
+#rigName{display:block;font-size:17px}
+#lakeView,#water,#landmarks,#helm{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;pointer-events:none}
+#lakeView{background:#61c6e7}
+#bow{position:absolute;bottom:-1%;width:max(106%,min(100dvh,155%));height:min(48dvh,80vw);left:50%;transform:translateX(-50%);transform-origin:50% 95%}
+#bow>img:first-child{width:100%;height:100%;display:block}
+#steering{position:absolute;width:min(42%,42dvh);left:50%;top:92%;transform:translate(-50%,-50%);filter:drop-shadow(0 6px 6px #00234666)}
+.anchored #bow{bottom:-21%;height:43%;width:115%}
+.anchored #steering{display:none}
+.driving #cv,.driving header>:not(#muteBtn),.driving #gear,.driving #vibrate,.driving #kitchenBtn,.driving #boatBtn,.driving #actionBtn,.driving #rigBtn,.anchored #kitchenBtn,.anchored #vibrate{display:none}
+.driving #muteBtn{margin-left:auto}
+.driving .banner{top:26%;max-width:90%;left:50%;transform:translateX(-50%)}
+#helm{--pad:max(14px,env(safe-area-inset-left));--key:74px;pointer-events:auto;touch-action:none}
+#helm button,#boatSpeed,#location{background:#052f42ed;color:white;box-shadow:0 3px 6px #00223544;border:1px solid #ffffff8a;display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:18px;font-size:17px;font-weight:700;touch-action:none}
+.helm-top{position:absolute;top:max(12px,env(safe-area-inset-top));left:var(--pad);right:max(76px,calc(64px + env(safe-area-inset-right)));display:flex;gap:9px}
+#boatSpeed{min-width:106px;font-size:20px;font-variant-numeric:tabular-nums;color:#ffdf6e}
+#helmTilt{margin-left:auto}
+#helmTilt.pressed{background:#08775e}
+#radar{position:absolute;width:clamp(96px,16dvh,136px);right:var(--pad);top:calc(max(12px,env(safe-area-inset-top)) + 58px);filter:drop-shadow(0 3px 5px #00344a65)}
+#location{position:absolute;left:var(--pad);top:calc(max(12px,env(safe-area-inset-top)) + 58px);max-width:calc(100% - 170px);text-align:center;padding:6px 12px;line-height:1.2}
+.helm-drive{display:flex;align-items:center;gap:10px;position:absolute;left:var(--pad);right:max(14px,env(safe-area-inset-right));bottom:calc(var(--edge) + 8px)}
+#helm .helm-drive button{width:var(--key);height:var(--key);border:3px solid white;border-radius:50%;font:700 40px/1 Arial;box-shadow:0 4px 0 #00374c,0 6px 12px #00253855;background:#065886ed}
+#helm #helmGas{background:#07825f}
+#helm #helmBrake{margin-left:auto;background:#b13e24}
+#game #helm .helm-drive button.pressed{background:#ffdc54;color:#08374d;transform:translateY(3px);box-shadow:0 1px #073a48}
+#helm #anchor{position:absolute;bottom:calc(var(--edge) + 12px);left:50%;transform:translateX(-50%);border:3px solid white;box-shadow:0 4px #b15d08;background:#ffd852;color:#11334a;min-height:62px;padding:5px 20px;gap:6px;font-size:21px}
+#anchor span{font-size:27px}
+@media(max-width:1030px){
+  #boatBtn{bottom:calc(var(--edge) + 86px)}
+  #rigBtn{bottom:calc(var(--edge) + 86px)}
+}
+@media(max-width:680px){
+  #boatBtn{bottom:calc(var(--edge) + 135px);left:156px;min-height:52px;font-size:16px;padding:3px 6px;gap:1px}
+  #boatBtn img{width:54px}
+  #game #kitchenBtn{width:134px;padding-inline:5px}
+  .anchored #boatBtn{left:14px}
+  #rigBtn{left:14px;bottom:calc(var(--edge) + 198px);width:145px}
+  #helm{--key:62px;--pad:10px}
+  .helm-drive{gap:7px;right:var(--pad)}
+  #helm #anchor{bottom:calc(var(--edge) + 95px);min-height:54px;font-size:19px}
+  #helm .helm-top>*{font-size:15px;padding-inline:7px;min-width:0}
+  .helm-top{right:64px;gap:5px}
+  #helm #boatSpeed{min-width:78px}
+  #location{font-size:15px;max-width:calc(100% - 155px)}
+}
+@media(max-width:359px){
+  #helm{--key:55px;--pad:8px}
+  #helm .helm-top>*{font-size:14px;padding-inline:5px}
+  #helm #boatSpeed{min-width:68px}
+  #boatBtn{left:144px;width:65px;flex-direction:column;line-height:1;font-size:13px}
+  #boatBtn img{width:45px}
+  #game #kitchenBtn{width:121px}
+}
+@media(orientation:landscape) and (max-height:500px){
+  #boatBtn,#rigBtn{bottom:calc(var(--edge) + 76px);left:150px;min-height:46px;flex-direction:row;width:auto;padding:2px 6px;font-size:16px}
+  #boatBtn img{width:56px}
+  .anchored #boatBtn{left:14px}
+  #game #kitchenBtn{width:126px}
+  #rigArt>span{width:35px}
+  #rigName{font-size:15px}
+  #helm{--key:58px}
+  #radar{width:86px}
+  #helm #anchor{min-height:50px;bottom:calc(var(--edge) + 12px);font-size:18px;padding:2px 12px}
+  #location{font-size:14px;min-height:38px}
+  #bow{height:51%;width:105%}
+  .anchored #bow{bottom:-25%}
+}
+@media(min-width:740px){
+  #helm #anchor{left:calc(var(--pad) + var(--key)*2 + 26px);transform:none}
+}
+@media(min-width:1031px){
+  .anchored #rigBtn{bottom:var(--edge)}
+  #rigBtn{left:14px}
+  .anchored #boatBtn{left:192px}
+}
+@media(min-width:681px) and (max-width:1030px){
+  .anchored #boatBtn{left:14px}
+  #rigBtn{left:202px}
+}
+@media(min-width:901px) and (max-width:1030px) and (min-height:501px){
+  #boatBtn{left:246px}
+}

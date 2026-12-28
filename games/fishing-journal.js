@@ -4,7 +4,7 @@
   const {baits,targets}=FishingBait;
   const fish=FishingSpecies.fish.filter(f=>!f.junk);
   const bySpecies=new Map(fish.map(f=>[f.id,f]));
-  const byBait=new Map(baits.map(b=>[b.id,b]));
+  const byBait=new Map([...baits,...(window.BoatTackle?.lures || [])].map(b=>[b.id,b]));
   const storageKey='fishingLog1';
   const weight=grams=>grams<1000 ? grams+' г' : (grams/1000).toLocaleString('ru-RU',{maximumFractionDigits:3})+' кг';
   const date=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
@@ -68,6 +68,7 @@
       saved=write(storageKey,JSON.stringify(entries));
       if(prize){
         equip(prize);
+        document.dispatchEvent?.(new Event('boat-bait-reward'));
         if(dialog.open) updateTotals();
       }
       return true;
@@ -81,13 +82,14 @@
       byId('baitName').textContent=bait.name;
       byId('onHook').replaceChildren(picture(bait,true));
     }
-    function add(f){
+    function add(f,lureId,place){
       if(f.junk) return 'Вот это сюрприз!';
       // Подхватываем записи из другой вкладки, пока хранилище доступно.
       if(saved) entries=load();
       const g=Math.round(f.weight*1000);
       const best=entries.reduce((max,e)=>e.id===f.id?Math.max(max,e.g):max,0);
-      latest={id:f.id,g,bait:bait.id,time:Date.now()};
+      latest={id:f.id,g,bait:lureId || bait.id,time:Date.now()};
+      if(place) latest.place=place;
       entries.push(latest);
       saved=write(storageKey,JSON.stringify(entries));
       refresh();
@@ -191,7 +193,8 @@
           const end=Math.max(0,cursor-25);
           while(cursor>end){
             const entry=entries[--cursor], f=bySpecies.get(entry.id);
-            list.append(row(f,f.name+' · '+weight(entry.g),'Наживка · '+byBait.get(entry.bait).name,date.format(entry.time),entry));
+            const spot=entry.place?' · Катер: '+entry.place:'';
+            list.append(row(f,f.name+' · '+weight(entry.g),'Наживка · '+byBait.get(entry.bait).name,date.format(entry.time)+spot,entry));
           }
           if(cursor) list.append(more);
           else more.remove();

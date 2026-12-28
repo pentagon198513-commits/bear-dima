@@ -65,7 +65,7 @@ function loadGame(file, expose, saved = {}) {
   vm.createContext(context);
   if(file==='games/fishing.html'){
     const html=fs.readFileSync(path.join(root,file),'utf8');
-    for(const [,name] of html.matchAll(/<script src="(fishing-[\w-]+\.js)/g)){
+    for(const [,name] of html.matchAll(/<script src="((?:fishing-[\w-]+|boat-tackle)\.js)/g)){
       vm.runInContext(fs.readFileSync(path.join(root,'games',name),'utf8'),context);
     }
   }
@@ -83,6 +83,43 @@ function loadGame(file, expose, saved = {}) {
 
 for (const file of ['index.html', ...fs.readdirSync(path.join(root, 'games')).filter(f => f.endsWith('.html')).map(f => 'games/' + f)]) {
   for (const code of scripts(file)) new vm.Script(code, {filename: file});
+}
+
+// Сохраняем улов с катера и открываем его заново вместе с береговыми записями.
+{
+  const saved={};
+  const open=()=>loadGame('games/fishing.html','{logbook,BoatTackle,FishingBait,FishingSpecies,document}',saved).api;
+  const game=open();
+  const {document,logbook,BoatTackle,FishingBait,FishingSpecies}=game;
+  document.body=document.createElement('body');
+  const create=document.createElement;
+  document.createElement=tag=>{
+    const el=create(tag);
+    if(tag==='dialog')el.querySelectorAll=()=>[create('div'),create('div'),create('div')];
+    return el;
+  };
+  const locked=FishingBait.baits.map(b=>b.unlock).filter(Boolean);
+  const perch=FishingSpecies.fish.find(f=>f.id==='perch');
+  logbook.add({...perch,weight:.25});
+  assert.equal(BoatTackle.lures.length,6);
+  for(const lure of BoatTackle.lures){
+    saved.fishingBoatTackle1=JSON.stringify({rod:'#f67a22',lure:lure.id});
+    const rig=BoatTackle.create({logbook});
+    assert.equal(rig.rod.name,'Маяк');
+    assert.equal(rig.lure.name,lure.name);
+    assert.equal(rig.choose('',()=>.99,FishingBait.limit).id,'gold');
+    for(let i=0;i<100;i++){
+      const caught=rig.choose('',()=>i/100,0,['pike','zander']);
+      assert.ok(!locked.includes(caught.id),'Нельзя обойти подарки золотой рыбки');
+    }
+    logbook.add({...perch,weight:.8},lure.id,'У маяка');
+  }
+  const restored=open().logbook;
+  restored.add({...perch,weight:.5});
+  const entries=JSON.parse(saved.fishingLog1);
+  assert.equal(entries.length,8);
+  assert.deepEqual(entries.filter(e=>e.place==='У маяка').map(e=>e.bait),Array.from(BoatTackle.lures,l=>l.id));
+  assert.equal(entries.at(-1).bait,'worm');
 }
 
 const fishing = loadGame('games/fishing.html', `{
