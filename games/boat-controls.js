@@ -8,7 +8,7 @@
   ]);
   const clamp = (x, bound) => Math.max(-bound, Math.min(bound, x)); // Ограничение в обе стороны.
 
-  function create({root, limit = Infinity, blocked = () => false, notify = () => {}}){
+  function create({root, limit = Infinity, blocked = () => false, notify = () => {},maxSpeed = () => 14,course = () => false}){
     const state = {x:0, z:30, heading:0, speed:0, steer:0, tilt:false};
     const buttons = {}; // Кнопки только из переданной панели.
     const held = {}; // У каждой кнопки свой набор пальцев и клавиш.
@@ -116,7 +116,7 @@
     function keyboard(event){
       const code = event.code || (event.key.length === 1 ? 'Key' + event.key.toUpperCase() : event.key);
       const action = keys.get(code);
-      if (!enabled || !action) return;
+      if (!enabled || !action || (event.type==='keydown' && document.querySelector?.('dialog[open]'))) return;
       if (event.type === 'keydown'){
         if (event.ctrlKey || event.altKey || event.metaKey || event.target?.isContentEditable ||
             /^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName)) return;
@@ -128,12 +128,15 @@
     window.addEventListener('keydown', keyboard);
     window.addEventListener('keyup', keyboard);
 
-    function stop(){
+    function release(){
       state.speed = state.steer = 0; // Координаты и направление сохраняются.
       for (const action of Object.keys(held)){
         held[action].clear();
         paint(action);
       }
+    }
+    function stop(){
+      release();
       resetTilt();
     }
     function enable(on){
@@ -148,6 +151,11 @@
     function move(distance){
       let x = state.x + Math.sin(state.heading) * distance;
       let z = state.z - Math.cos(state.heading) * distance;
+      if(course()){
+        state.x=clamp(x,14);
+        state.z=Math.min(5,z);
+        return true;
+      }
       const radius = Math.hypot(x, z);
       if (radius > limit){ // На краю озера оставляем движение вдоль берега.
         x *= limit / radius;
@@ -177,12 +185,13 @@
       const distance = (speed + state.speed) * .5 * dt; // Путь по средней скорости за шаг.
       // На стоянке вращается только руль. Задний ход меняет направление дуги.
       state.heading += state.steer * distance * .62 / (3.4 + Math.abs(speed));
+      if(course()) state.heading=clamp(state.heading,.52)*Math.exp(-dt*(turn?.4:2.4));
       if (distance && !move(distance)) state.speed = 0;
     }
 
     function update(dt){
       if (!enabled || !Number.isFinite(dt) || dt <= 0) return;
-      const target = held.Brake.size ? -5 : held.Gas.size ? 14 : 0;
+      const target = held.Brake.size ? -5 : held.Gas.size ? maxSpeed() : 0;
       const turn = held.Left.size || held.Right.size
         ? Number(held.Right.size > 0) - Number(held.Left.size > 0) : tiltInput;
       const elapsed = Math.min(dt, 1); // После долгой паузы не перемещаемся сразу через всё озеро.
@@ -190,7 +199,7 @@
       for (let i = 0; i < count; i++) step(elapsed / count, target, turn);
     }
 
-    return {state, update, enable, stop};
+    return {state, update, enable, stop, release};
   }
   window.BoatControls = {create};
 })();

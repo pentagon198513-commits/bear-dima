@@ -1,0 +1,100 @@
+/* На воде оставляем крупные кнопки, настройки убираем в паузу. */
+.driving header{display:none}
+#spray{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#helm{--pad:max(14px,env(safe-area-inset-left),env(safe-area-inset-right));--key:clamp(54px,12dvh,98px);--small:clamp(44px,8.5dvh,70px);--yellow:linear-gradient(#ffeb3d,#ffbf12);--sea:#032d40ef;--bottom:calc(var(--edge) + 6px)}
+#helm svg{display:block;width:1.45em;height:1.45em;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;fill:none;pointer-events:none}
+#helm button,#helm #boatSpeed,#helm #location,#missionScore{background:var(--sea);border:2px solid white;box-shadow:0 3px 7px #001c32a6;border-radius:99px;gap:7px;line-height:1.1;font-weight:800}
+#helm .helm-top{right:var(--pad);gap:10px;align-items:center;pointer-events:none}
+#helm .helm-top button{pointer-events:auto}
+#helm .helm-top>*{height:var(--small);min-height:44px;padding:0 15px;font-size:20px}
+#helm #boatSpeed{color:white;min-width:102px}
+#helm #lakePause,#helm #resume,#helm #lakeSound{width:var(--small);height:var(--small);padding:0}
+#helm #lakePause svg,#helm #resume svg{fill:currentColor;width:50%;height:50%}
+#helm #lakeMenu,#helm #anchor,#helm #cameraBtn,#helm #turboBtn,#helm #jetBtn,#helm #resume,#helm #retry{background:var(--yellow);color:#052f42;box-shadow:0 3px #ab550a,0 5px 10px #00183166;border-radius:99px}
+#helm #radar{pointer-events:none;width:clamp(86px,21dvh,188px);right:var(--pad);top:max(10px,env(safe-area-inset-top))}
+#helm #location{top:calc(max(12px,env(safe-area-inset-top)) + var(--small) + 10px);min-height:34px;background:#023246cc;border:1px solid #fff9;font-size:15px}
+#helm .helm-drive{gap:9px;bottom:var(--bottom);right:var(--pad);pointer-events:none}
+#helm .helm-drive button{background:var(--sea);box-shadow:0 3px 6px #002638aa;pointer-events:auto}
+#helm .helm-drive svg{width:64%;height:64%;stroke-width:3}
+#helm #helmGas{background:#009c77}
+#helm #anchor,#helm #cameraBtn,#helm #turboBtn,#helm #jetBtn{position:absolute;height:var(--key);border:3px solid white;font-size:22px;bottom:var(--bottom);min-height:0}
+#helm #anchor{height:calc(var(--key)*.86);bottom:calc(var(--bottom) + var(--key)*.07);left:calc(var(--pad) + var(--key)*2 + 20px);padding-inline:16px;transform:none}
+#helm #anchor.restricted{background:#cf3124;color:white}
+#helm #cameraBtn{width:var(--key);left:calc(var(--pad) + var(--key)*2 + 20px);padding:0}
+#helm[data-mode=lake] #cameraBtn{left:var(--pad);bottom:calc(var(--bottom) + var(--key) + 12px);height:var(--small);width:var(--small);color:white;background:var(--sea);font-size:18px;border:2px solid white}
+#helm #turboBtn{right:calc(var(--pad) + var(--key)*2 + 20px);width:132px}
+#helm #turboBtn:disabled{background:#8ac8e2;box-shadow:0 3px #126499}
+#helm #turboBtn svg,#helm #jetBtn svg{fill:currentColor}
+#helm #jetBtn{right:var(--pad);bottom:26%;width:calc(var(--key)*1.28);height:calc(var(--key)*1.28);color:#008cea;font-size:32px}
+#missionScore{position:absolute;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;min-height:var(--small);color:white;padding:5px 14px;white-space:nowrap;font-size:20px}
+#missionScore svg.won{fill:#ffdc26;stroke:#ffcf24}
+#missionScore.danger{background:#af2713}
+#helm[data-mode=jet] #missionScore{background:var(--sea)}
+#helm[data-mode=jet] #missionScore svg{color:#fff;fill:#d32716}
+#helm dialog{background:#052d40f7;color:white;border:2px solid #ffffffcf;padding:16px;touch-action:pan-y}
+#voyages{width:min(94%,940px);max-height:96dvh}
+.voyage-top,.voyage-tools,.voyage-top strong{display:flex;align-items:center;gap:10px}
+.voyage-top strong{margin-left:auto;color:#ffda3a;font-size:22px;white-space:nowrap}
+#helm h2{color:white;margin:0;font:800 28px/1.1 "Segoe UI",Arial,sans-serif}
+.voyage-tools{justify-content:center;flex-wrap:wrap}
+#helm .voyage-tools button{height:var(--small);min-height:42px}
+#helm #helmTilt{margin:0}
+#helm #helmTilt[aria-pressed=true]{background:#008863}
+#helm #lakeSound.silent svg:first-child,#helm #lakeSound:not(.silent) svg:last-child{display:none}
+.destinations{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0}
+#helm .destinations button{display:flex;flex-direction:column;padding:0 0 8px;overflow:hidden;border-radius:8px;font-size:20px;background:#0b4b60;gap:8px}
+.destinations button:before{content:"";width:100%;height:clamp(78px,23dvh,168px);background:center/cover}
+.destinations button:nth-child(1):before{background-image:url(adventure/menu0.webp)}
+.destinations button:nth-child(2):before{background-image:url(adventure/menu1.webp)}
+.destinations button:nth-child(3):before{background-image:url(adventure/menu2.webp)}
+.destinations button:nth-child(4):before{background-image:url(adventure/menu3.webp)}
+.destinations button:nth-child(5):before{background-image:url(adventure/menu4.webp)}
+.destinations button:nth-child(6):before{background-image:url(adventure/menu5.webp)}
+#helm .destinations button:is(:hover,:focus-visible){border-color:#ffda23;color:#ffda23}
+#raceResult{text-align:center;width:min(92%,390px)}
+#helm #raceResult>svg{margin:0 auto 12px;width:62px;height:62px;color:#ffca23}
+#helm #raceResult.lost>svg{display:none}
+#raceResult p{font-size:20px;font-weight:bold;margin:14px 0}
+#helm #raceResult button{display:inline-flex;margin:5px}
+@media(max-width:820px),(max-height:490px){
+  #helm{--key:56px;--pad:max(9px,env(safe-area-inset-left),env(safe-area-inset-right));--small:44px;--bottom:max(10px,env(safe-area-inset-bottom))}
+  #helm .helm-top>*{font-size:16px;padding:0 9px}
+  #helm #boatSpeed{min-width:82px}
+  #helm #anchor,#helm #turboBtn{font-size:17px;padding-inline:9px}
+  #helm #turboBtn{width:108px}
+  #missionScore{font-size:16px;gap:4px;padding-inline:8px}
+  #helm #jetBtn{font-size:25px}
+  #helm #location{font-size:14px}
+  #helm dialog{padding:10px}
+  #helm h2{font-size:21px}
+  .destinations{gap:7px;margin:9px 0}
+  #helm .destinations button{font-size:16px;gap:5px;padding-bottom:5px}
+}
+@media(max-height:490px){
+  .destinations button:before{height:max(52px,calc(46dvh - 94px))}
+  #helm #location{display:none}
+}
+@media(max-width:680px){
+  #helm #anchor{left:50%;transform:translateX(-50%);bottom:calc(var(--bottom) + var(--key) + 10px)}
+  #helm #turboBtn{bottom:calc(var(--bottom) + var(--key) + 10px);right:var(--pad)}
+  #helm #cameraBtn{left:var(--pad);bottom:calc(var(--bottom) + var(--key) + 10px);width:44px;height:44px;font-size:16px}
+  #helm #radar{width:82px}
+  #helm #lakeMenu{position:absolute;top:53px;left:0}
+  #helm #location{top:119px;max-width:80%;font-size:13px}
+  #missionScore{left:var(--pad);transform:none;top:calc(max(12px,env(safe-area-inset-top)) + 53px);min-height:38px}
+  #helm .voyage-tools button{font-size:14px;padding-inline:9px;gap:4px}
+}
+@media(max-width:560px) and (orientation:portrait){
+  .destinations{grid-template-columns:repeat(2,1fr)}
+  .destinations button:before{height:clamp(64px,17dvh,140px)}
+  #helm .destinations button{font-size:15px}
+  #helm h2{font-size:18px}
+  .voyage-top,.voyage-tools,.voyage-top strong{gap:5px}
+  .voyage-top strong{font-size:16px}
+  #helm #jetBtn{bottom:21%}
+}
+@media(max-width:370px){
+  #helm .voyage-tools button{font-size:13px;padding:5px}
+  #helm .destinations button{font-size:13px}
+  #helm h2{font-size:16px}
+}

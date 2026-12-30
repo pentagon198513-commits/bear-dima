@@ -30,6 +30,57 @@ function setup(options = {}){
   return {...boat,window,document,buttons,messages,timers,send,key,pointer,click,orient};
 }
 
+test('Отпускание газа в меню и повторное нажатие после паузы',()=>{
+  const {document,enable,state,key,update}=setup();
+  enable(true);
+  key('ArrowUp');update(1);
+  const speed=state.speed;
+  document.querySelector=()=>true;
+  key('ArrowUp','keyup');
+  key('ArrowRight');
+  document.querySelector=()=>null;
+  update(.1);
+  assert.ok(state.speed<speed);
+  assert.equal(state.steer,0);
+});
+
+test('Погоня: пять ворот, поражение без манёвров и повторный старт',()=>{
+  const raceCode=new vm.Script(fs.readFileSync(require.resolve('../games/lake-race.js'),'utf8'));
+  for(const kmh of [30,50,70,85]){
+    const base=kmh/3.6;
+    const {window,enable,state,key,update,release}=setup({maxSpeed:()=>base,course:()=>true});
+    raceCode.runInNewContext({window});
+    enable(true);
+    const results=[];
+    const race=window.LakeRace.create({state,sound:()=>null,haptic(){},notify(){},play(){},
+      finish:(win,count)=>results.push({win,count})});
+    for(const mode of ['прямо','день','ночь','стоянка']){
+      release();
+      Object.assign(state,{x:0,z:0,heading:0});
+      race.start(mode==='ночь');
+      results.length=0;
+      if(mode!=='стоянка')key('ArrowUp');
+      let held='';
+      for(let i=0;i<800&&!results.length;i++){
+        // Учитываем инерцию: отпускаем руль перед центром следующих ворот.
+        const dx=race.gateX(race.next)-state.x-Math.sin(state.heading)*state.speed*.7;
+        const next=mode==='прямо'||Math.abs(dx)<1?'':dx<0?'ArrowLeft':'ArrowRight';
+        if(held!==next){
+          if(held)key(held,'keyup');
+          if(next)key(next);
+          held=next;
+        }
+        update(.08);race.tick(.08,base);
+      }
+      race.tick(.08,base);
+      assert.equal(results.length,1);
+      const win=mode==='день'||mode==='ночь';
+      assert.equal(results[0].win,win,kmh+' км/ч: '+mode);
+      if(win)assert.equal(results[0].count,5);
+    }
+  }
+});
+
 test('На стоянке вращается руль, но не корпус. Разгон, выбег и задний ход', () => {
   const {state,enable,key,update,stop,buttons} = setup();
   const initial = {x:0,z:30,heading:0,speed:0,steer:0,tilt:false};

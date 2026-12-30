@@ -5,6 +5,7 @@
   const fish=FishingSpecies.fish.filter(f=>!f.junk);
   const bySpecies=new Map(fish.map(f=>[f.id,f]));
   const byBait=new Map([...baits,...(window.BoatTackle?.lures || [])].map(b=>[b.id,b]));
+  byBait.set('net',{id:'net',name:'Рыболовная сеть'});
   const storageKey='fishingLog1';
   const weight=grams=>grams<1000 ? grams+' г' : (grams/1000).toLocaleString('ru-RU',{maximumFractionDigits:3})+' кг';
   const date=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
@@ -195,7 +196,8 @@
           while(cursor>end){
             const entry=entries[--cursor], f=bySpecies.get(entry.id);
             const spot=entry.place?' · Катер: '+entry.place:'';
-            list.append(row(f,f.name+' · '+weight(entry.g),'Наживка · '+byBait.get(entry.bait).name,date.format(entry.time)+spot,entry));
+            const method=entry.bait==='net'?'Рыболовная сеть':'Наживка · '+byBait.get(entry.bait).name;
+            list.append(row(f,f.name+' · '+weight(entry.g),method,date.format(entry.time)+spot,entry));
           }
           if(cursor) list.append(more);
           else more.remove();
