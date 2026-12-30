@@ -98,3 +98,85 @@
   #helm .destinations button{font-size:13px}
   #helm h2{font-size:16px}
 }
+
+/* В погоне подсказка находится вне панели руля. Отмеряем обе строки от одного края. */
+.driving:has(> #helm:is([data-mode=day],[data-mode=night])){
+  --race-top:max(12px,env(safe-area-inset-top));
+  --race-row:clamp(44px,8.5dvh,70px);
+  --race-map:clamp(80px,21dvh,164px);
+  --race-side:max(14px,env(safe-area-inset-left),env(safe-area-inset-right));
+  --race-hint:calc(var(--race-top) + var(--race-row) + 10px);
+
+  & #helm{--pad:var(--race-side)}
+  & .helm-top,& #missionScore{top:var(--race-top)}
+  & #helm #radar{width:var(--race-map);top:var(--race-top)}
+  & #boatSpeed,& #missionScore b{font-variant-numeric:tabular-nums;white-space:nowrap}
+  & #helm #boatSpeed{width:134px;padding-inline:4px}
+  & #missionScore b{min-width:2.4em;text-align:center}
+  & .banner{
+    top:var(--race-hint);
+    max-width:calc(100% - 2 * (var(--race-side) + var(--race-map) + 8px));
+    padding:7px 14px;line-height:1.2;text-wrap:balance;
+  }
+
+  /* На телефоне пальцы остаются по краям, середина свободна для катера. */
+  @media(max-width:960px),(max-aspect-ratio:4/3){
+    & #helm{--key:clamp(54px,min(16dvh,16vw),82px)}
+    & #helm :is(#cameraBtn,#turboBtn){
+      bottom:calc(var(--bottom) + var(--key) + 10px);
+      height:clamp(44px,12dvh,60px);font-size:17px;
+    }
+    & #helm #cameraBtn{left:var(--pad);width:clamp(44px,12dvh,60px)}
+    & #helm #turboBtn{right:var(--pad);width:110px;padding-inline:8px}
+  }
+  @media(max-width:820px),(max-height:490px){
+    --race-top:max(7px,env(safe-area-inset-top));
+    --race-side:max(9px,env(safe-area-inset-left),env(safe-area-inset-right));
+    --race-row:44px;
+    --race-map:clamp(72px,22dvh,112px);
+    --race-hint:calc(var(--race-top) + var(--race-row) + 6px);
+    & #helm .helm-top{gap:7px}
+    & #helm #boatSpeed{width:96px}
+    & #missionScore{
+      left:max(50%,calc(var(--race-side) + 256px));transform:translateX(-50%);
+      min-height:var(--race-row);
+    }
+    & .banner{font-size:16px;padding:5px 10px}
+  }
+  /* В коротком окне вторая строка идёт под скоростью и счётом, до карты. */
+  @media(min-width:450px) and (max-width:610px) and (max-height:490px){
+    --race-map:clamp(72px,22dvh,96px);
+    & #missionScore{left:calc(var(--race-side) + 155px);transform:none;font-size:14px;gap:3px}
+    & .banner{
+      left:44%;font-size:13px;
+      max-width:calc(100% - 2 * (var(--race-side) + var(--race-map) + 10px));
+    }
+  }
+  /* В портрете карта занимает две строки справа. Под ней доступна вся ширина. */
+  @media(max-width:560px) and (min-height:491px),(max-width:449px){
+    --race-map:86px;
+    --race-hint:calc(var(--race-top) + 94px);
+    & #missionScore{top:calc(var(--race-top) + 50px);left:var(--race-side);transform:none;min-height:36px}
+    & .banner{max-width:calc(100% - 2 * var(--race-side))}
+    & #helm :is(#cameraBtn,#turboBtn){height:48px}
+    & #helm #cameraBtn{width:48px}
+  }
+  @media(max-width:449px) and (max-height:520px){
+    --race-map:80px;
+    --race-hint:calc(var(--race-top) + 88px);
+    & #missionScore{top:calc(var(--race-top) + 48px);font-size:14px;min-height:34px}
+    & .banner{font-size:14px;padding:4px 8px}
+  }
+}
+/* На маленьком экране штурвал и шкалы располагаются выше пальцев. */
+@media(max-width:620px){
+  .driving:has(#helm:is([data-mode=day],[data-mode=night])[data-camera="1"]) #bow{
+    bottom:58px;height:min(46dvh,75vw);
+  }
+  .driving:has(#helm:is([data-mode=day],[data-mode=night])[data-camera="1"]) #bow::after{
+    content:"";position:absolute;inset:99% 0 -90px;background:#082a39;z-index:-1;
+  }
+  #game #helm:is([data-mode=day],[data-mode=night])[data-camera="1"] :is(#cameraBtn,#turboBtn){
+    bottom:calc(var(--bottom) + var(--key) + 68px);
+  }
+}

@@ -30,10 +30,10 @@
       if(done)return;
       elapsed+=dt;
       cooldown=Math.max(0,cooldown-dt);boost=Math.max(0,boost-dt);
-      const beam=night&&Math.abs(state.x-10*Math.sin(elapsed*.9))<2.8;
+      const beam=night&&Math.abs(-state.z-132)>24&&Math.abs(state.x-beamX())<2.8;
       // Отставание патруля зависит от реальной скорости и попадания в луч.
       const chase=base*(night?.98:.89)+(beam?2.3:0);
-      if(elapsed>2)gap=Math.min(46,gap+(state.speed-chase)*dt);
+      if(elapsed>2)gap=Math.min(46,gap+(state.speed*Math.cos(state.heading)-chase)*dt);
       warning-=dt;
       if(warning<=0){siren();warning=gap<12?2.4:6;}
       if(gap<=0){done=true;finish(false,stars);return;}
@@ -48,7 +48,8 @@
         if(next===5){done=true;finish(stars>=3&&gap>0,stars);}
       }
     }
-    return {start,tick,turbo,gateX,gateZ,get next(){return next;},get stars(){return stars;},
+    const beamX=()=>10*Math.sin(elapsed*.9);
+    return {start,tick,turbo,gateX,gateZ,beamX,get next(){return next;},get stars(){return stars;},
       get gap(){return gap;},get boost(){return boost;},get cooldown(){return cooldown;},get time(){return elapsed;}};
   }
   window.LakeRace={create};

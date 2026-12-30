@@ -59,7 +59,7 @@
         if(chase()){
           race.start(mode==='night');
           score.innerHTML=star.repeat(5)+'<b></b>';
-          notify('Держи газ! Пройди 3 пары зелёных буйков');
+          notify('Пройди 3 пары зелёных буйков');
         }else{
           jet.start();camera=1;score.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg><b></b>';
         }
@@ -97,11 +97,13 @@
       if(chase()){
         race.tick(dt,config.speed/3.6);
         for(let i=0;i<5;i++)score.children[i].classList.toggle('won',i<race.stars);
-        score.lastChild.textContent=Math.max(0,Math.round(race.gap))+' м';
+        const gap=Math.max(0,Math.round(race.gap))+' м';
+        if(score.lastChild.textContent!==gap)score.lastChild.textContent=gap;
         score.classList.toggle('danger',race.gap<12);
         const turbo=el('turboBtn');
         turbo.disabled=race.cooldown>0;
-        turbo.lastChild.textContent=race.boost?'Турбо!':race.cooldown?Math.ceil(race.cooldown)+' с':'Турбо';
+        const label=race.boost?'Турбо!':race.cooldown?Math.ceil(race.cooldown)+' с':'Турбо';
+        if(turbo.lastChild.textContent!==label)turbo.lastChild.textContent=label;
       }else if(mode==='jet')score.lastChild.textContent=jet.hits+' / 3';
       else{
         const now=inside(state);
