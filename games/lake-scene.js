@@ -36,7 +36,7 @@
       }
       return images[key].naturalWidth?images[key]:null;
     }
-    ['rear','front','patrol','heli','night','falls'].forEach(art);
+    ['rear','front','patrol','heli','moon','falls','bridge','wake'].forEach(art);
     function ship(){
       const cfg=trip.config,key=models[cfg.model][Number(trip.camera===2)],img=art(key);
       if(!img)return null;
@@ -56,17 +56,15 @@
       oval(x,y,r,r,g);
     }
     function backdrop(w,h,hz,t){
-      const night=trip.mode==='night';
-      const img=night?art('night'):trip.mode==='jet'?art('falls'):null;
-      if(night){c.fillStyle='#001638ae';c.fillRect(0,hz,w,h);}
+      const img=art('falls');
       if(!img)return;
-      const width=Math.max(w*1.19,hz*(night?4.1:3.55));
-      const cut=night?406:478;
-      const x=w*.5-width*(night?.56:.5)-state.heading*width*.053;
+      const width=Math.max(w*1.19,hz*3.55);
+      const cut=478;
+      const x=w*.5-width*.5-state.heading*width*.053;
       c.drawImage(img,0,0,img.width,cut,x,0,width,hz+1);
-      // Продлеваем отражения моста на подвижную воду.
+      // Продлеваем отражение водопада на подвижную воду.
       for(let i=0;i<36;i++){
-        c.globalAlpha=(1-i/36)*(night?.88:.5);
+        c.globalAlpha=(1-i/36)*.5;
         c.drawImage(img,0,cut+i*12,img.width,12,x+Math.sin(i*7+t*3)*3,hz+i*(h-hz)/36,width,(h-hz)/36+1);
       }
       c.globalAlpha=1;
@@ -91,33 +89,39 @@
       glow(0,-2,.49,color);
       c.restore();
     }
-    let shortWake;
-    function foam(x,y,size,t,amount,front){
+    let shortWake,longWake;
+    // У текстуры пены смягчаем края, видимые в поворотах и в портрете.
+    function trailImage(wake,front){
+      if(front&&shortWake)return shortWake;
+      if(!front&&longWake)return longWake;
+      const layer=document.createElement('canvas');
+      layer.width=layer.height=front?448:768;
+      const p=layer.getContext('2d'),n=layer.width;
+      p.drawImage(wake,0,0,n,n);
+      p.globalCompositeOperation='destination-in';
+      const fade=p.createRadialGradient(n/2,n*.36,n*.13,n/2,n*.36,n*.49);
+      fade.addColorStop(0,'white');fade.addColorStop(.52,'#ffffffdb');fade.addColorStop(1,'transparent');
+      p.fillStyle=fade;p.fillRect(0,0,n,n);
+      if(front)shortWake=layer;else longWake=layer;
+      return layer;
+    }
+    function foam(x,y,size,t,amount,front,bend=0){
       const shade=c.createRadialGradient(x,0,0,x,0,size*.47);
       shade.addColorStop(0,'#00334399');shade.addColorStop(1,'#00334300');
       oval(x,y-size*.11,size*.47,size*.094,shade);
       if(amount<.015)return;
       c.save();c.translate(x,y);c.scale(size,size);
+      c.transform(1,0,-bend*.33,1,-bend*.045,0);
       const wake=art('wake');
       if(wake){
         c.save();c.globalAlpha=.94*amount;
-        if(front){
-          c.scale(1,-.55);
-          if(!shortWake){
-            // Сводим дальний след к прозрачности, без прямоугольных краёв.
-            shortWake=document.createElement('canvas');
-            shortWake.width=shortWake.height=512;
-            const p=shortWake.getContext('2d');
-            p.drawImage(wake,0,0,512,512);
-            p.globalCompositeOperation='destination-in';
-            const fade=p.createRadialGradient(256,165,60,256,165,248);
-            fade.addColorStop(0,'white');fade.addColorStop(1,'transparent');
-            p.fillStyle=fade;p.fillRect(0,0,512,512);
-          }
-        }
-        const trail=front?-.14:-.55;
-        const span=2.34+Math.sin(t*7)*.06;
-        c.drawImage(front?shortWake:wake,-span/2,trail,span,1.15);
+        if(front)c.scale(1,-.55);
+        const trail=front?-.14:-.59;
+        const span=2.48+Math.sin(t*7)*.055;
+        const image=trailImage(wake,front);
+        // Линия кильватера меняется по длине вслед за поворотом.
+        c.transform(1,0,-bend*.22,1,-bend*.015,0);
+        c.drawImage(image,-span/2,trail,span,1.38);
         c.restore();
       }
       for(const sign of [-1,1]){
@@ -134,69 +138,25 @@
       }
       c.restore();
     }
-    function patrol(w,h,hz,t,front){
-      const boat=art('patrol'),heli=art('heli');
-      const near=1-Math.max(0,race.gap)/46;
-      if(boat)for(let i=front?1:0;i>=0;i--){
-        const size=Math.min(w*.33,h*.42)*(.55+near*.66)*(i?.72:1);
-        const x=w*(i?.19:.8)+Math.sin(t*.86+i)*w*.063;
-        const y=hz+h*(.12+near*.19-i*.06)+Math.sin(t*4)*2;
-        foam(x,y,size,t,1,true);
-        c.drawImage(boat,x-size*.5,y-size*.89,size,size);
-        const flash=Math.sin(t*10)>0;
-        glow(x+size*(flash?-.095:.085),y-size*.67,size*.11,flash?'#168bff':'#fe1248');
-        for(let j=0;j<13;j++)oval(x+Math.sin(t*7+j)*size*.064,y+j*size*.012,size*.068,1,flash?'#70daff88':'#ff516d88');
-      }
-      if(heli&&trip.mode==='night'){
-        const size=Math.min(h*.37,w*.31);
-        const x=w*.18+Math.cos(t*.8)*w*.074,y=h*.215+Math.sin(t*2)*h*.02;
-        const sx=x+.36*size,sy=y+.09*size;
-        const tx=w*(.5+(10*Math.sin(race.time*.9)-state.x)*.028),ty=h*.57;
-        const beam=c.createLinearGradient(sx,sy,tx,ty);
-        beam.addColorStop(0,'#ffffffea');beam.addColorStop(1,'#c7f5ff36');
-        c.fillStyle=beam;c.beginPath();c.moveTo(sx,sy);c.lineTo(tx-size*.43,ty);c.lineTo(tx+size*.43,ty);c.fill();
-        oval(tx,ty,size*.43,size*.081,'#affeebad');
-        c.drawImage(heli,x-size/2,y-size/2,size,size);
-        oval(x,y-size*.19,size*.425,size*.048,'#bee9ff33');
-        glow(sx,sy,size*.09,'#cbeeff');
-      }
-    }
+    const track=LakeTrack.create({c,trip,state,art,ship,foam,buoy,oval,glow});
     function draw(w,h,hz,focal,t,bob){
       const front=trip.camera===2;
-      if(trip.mode==='lake'){
-        const a=state.heading+(front?Math.PI:0),cs=Math.cos(a),sn=Math.sin(a);
-        const zone=trip.zone;
-        for(let i=0;i<12;i++){
-          const x=zone.x+Math.cos(i*tau/12)*zone.r-state.x,z=zone.z+Math.sin(i*tau/12)*zone.r-state.z;
-          const d=x*sn-z*cs;if(d<3)continue;
-          const px=w/2+(x*cs+z*sn)*focal/d;
-          if(px>-70&&px<w+70)buoy(px,hz+2.65*focal/d,Math.min(48,.78*focal/d),t,true,true);
-        }
-      }else{
-        patrol(w,h,hz,t,front);
-        if(!front)for(let i=4;i>=race.next;i--){
-          const d=race.gateZ(i)+state.z+6;
-          if(d>108||d<4)continue;
-          const scale=Math.min(w*.79,h*.98)/d;
-          const x=w/2+(race.gateX(i)-state.x)*scale,y=hz+4*scale;
-          for(const side of [-1,1])buoy(x+side*6*scale,y,scale*.86,t,i!==race.next);
-          if(i===race.next){
-            const px=Math.max(26,Math.min(w-26,x));
-            c.save();c.translate(px,Math.min(h*.52,y-2.8*scale));
-            if(px!==x)c.rotate(Math.sign(x-px)*Math.PI/2);
-            c.beginPath();c.moveTo(-12,5);c.lineTo(0,-6);c.lineTo(12,5);
-            c.lineWidth=10;c.strokeStyle='#004842';c.stroke();c.lineWidth=6;c.strokeStyle='#5dff9d';c.stroke();c.restore();
-          }
-        }
+      const a=state.heading+(front?Math.PI:0),cs=Math.cos(a),sn=Math.sin(a);
+      const zone=trip.zone;
+      for(let i=0;i<12;i++){
+        const x=zone.x+Math.cos(i*tau/12)*zone.r-state.x,z=zone.z+Math.sin(i*tau/12)*zone.r-state.z;
+        const d=x*sn-z*cs;if(d<3)continue;
+        const px=w/2+(x*cs+z*sn)*focal/d;
+        if(px>-70&&px<w+70)buoy(px,hz+2.65*focal/d,Math.min(48,.78*focal/d),t,true,true);
       }
       if(trip.camera===1)return;
       const img=ship();
       if(!img)return;
       const pace=Math.min(1,Math.abs(state.speed)/14);
-      const size=Math.min(w*.7,h*(front?.68:trip.mode==='lake'?.57:.48));
-      const x=w*.5-state.steer*pace*w*.032,y=h*(w<h?.74:.87)+bob;
-      foam(x,y,size,t,pace,front);
-      c.save();c.translate(x,y-size*.45);c.rotate(-state.steer*.095*pace);
+      const size=Math.min(w*.7,h*(front?.68:.57));
+      const x=w*.5+state.steer*pace*w*.032,y=h*(w<h?.74:.87)+bob;
+      foam(x,y,size,t,pace,front,state.steer*pace);
+      c.save();c.translate(x,y-size*.45);c.rotate(state.steer*.075*pace);
       c.drawImage(img,-size*.5,-size*.5,size,size);
       c.restore();
     }
@@ -219,7 +179,7 @@
       m.translate(120+state.x*4,148);m.rotate(state.heading);
       m.fillStyle='white';m.beginPath();m.moveTo(0,-22);m.lineTo(15,15);m.lineTo(0,8);m.lineTo(-15,15);m.fill();
     }
-    return {draw,backdrop,radar};
+    return {draw,backdrop,radar,track};
   }
   window.LakeScene={create};
 })();

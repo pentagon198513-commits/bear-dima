@@ -34,18 +34,19 @@
     noise.minFilter=THREE.LinearMipmapLinearFilter;
     noise.generateMipmaps=true;
     noise.needsUpdate=true;
-    const uniforms={field:{value:noise},eye:{value:new THREE.Vector4()},view:{value:new THREE.Vector4()}};
+    const uniforms={field:{value:noise},eye:{value:new THREE.Vector4()},view:{value:new THREE.Vector4()},height:{value:2.65},night:{value:0}};
     const material=new THREE.ShaderMaterial({uniforms,
       vertexShader:`varying vec2 screen;
         void main(){screen=uv; gl_Position=vec4(position.xy,0.,1.);}`,
       fragmentShader:`varying vec2 screen;
         uniform vec4 eye,view;
+        uniform float height,night;
         uniform sampler2D field;
         float wave(vec2 p){return texture2D(field,p/256.).r;}
         void main(){
           float h=screen.y-view.x;
           if(h>=0.)discard;
-          float d=2.65*view.y/max(.001,-h);
+          float d=height*view.y/max(.001,-h);
           float side=(screen.x-.5)*view.z;
           vec2 pos=vec2(side/view.y,-1.)*d;
           float c=cos(eye.z),s=sin(eye.z);
@@ -64,7 +65,8 @@
           water=mix(water,vec3(.14,.58,.67),smoothstep(25.,150.,d));
           float wake=smoothstep(.4,.8,abs(side)/view.z+(-h)*.65)*view.w;
           water=mix(water,vec3(.9,1.,1.),wake*smoothstep(.3,.75,f));
-          gl_FragColor=vec4(water,1.);
+          vec3 moonlight=water*vec3(.16,.39,.59)+vec3(.01,.025,.072)+reflection*vec3(.14,.41,.62);
+          gl_FragColor=vec4(mix(water,moonlight,night),1.);
         }`});
     scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),material));
     return (state,w,h,horizon,focal,time)=>{
@@ -72,6 +74,8 @@
       const width=Math.round(w*scale),height=Math.round(h*scale);
       if(canvas.width!==width || canvas.height!==height) renderer.setSize(width,height,false);
       uniforms.eye.value.set(state.x,state.z,state.heading,time);
+      uniforms.height.value=state.eyeHeight||2.65;
+      uniforms.night.value=state.night?1:0;
       uniforms.view.value.set(1-horizon/h,focal/h,w/h,Math.abs(state.speed)/14);
       renderer.render(scene,camera);
     };
@@ -174,10 +178,15 @@
       ctx.setTransform(pixel,0,0,pixel,0,0);
       ctx.clearRect(0,0,w,h);
       const pace=Math.min(1,Math.abs(state.speed)/14);
+      if(trip.mode==='day'||trip.mode==='night'){
+        scene.track.render(w,h,dt,water,art.lake);
+        bow.style.transform='translate(-50%,'+(w<=620?2:7)+'%) rotate('+state.steer*2.2*pace+'deg)';
+        return;
+      }
       const bob=Math.sin(time*1.8)*1.4+pace*Math.sin(time*6)*2.1;
       const special=trip.mode!=='lake',reverse=!anchored&&trip.camera===2;
       const viewState=reverse?{...state,heading:state.heading+Math.PI}:state;
-      const horizon=h*(anchored?.316:trip.mode==='night'?.384:reverse?.27:.317)+bob;
+      const horizon=h*(anchored?.316:reverse?.27:.317)+bob;
       const focal=Math.max(w*.65,h*.57);
       if(water)water(viewState,w,h,horizon,focal,time);
       const sky=art.lake;

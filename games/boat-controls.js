@@ -185,7 +185,12 @@
       const distance = (speed + state.speed) * .5 * dt; // Путь по средней скорости за шаг.
       // На стоянке вращается только руль. Задний ход меняет направление дуги.
       state.heading += state.steer * distance * .62 / (3.4 + Math.abs(speed));
-      if(course()) state.heading=clamp(state.heading,.52)*Math.exp(-dt*(turn?.4:2.4));
+      if(course()){
+        // У края трассы выравниваем нос постепенно, до упора в границу.
+        const margin=14-Math.sign(state.heading*speed)*state.x;
+        const bound=.52*Math.min(1,Math.max(0,margin/3));
+        state.heading=clamp(state.heading,bound)*Math.exp(-dt*(turn?.4:2.4));
+      }
       if (distance && !move(distance)) state.speed = 0;
     }
 
