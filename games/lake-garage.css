@@ -1,0 +1,204 @@
+/* Полноэкранный гараж. Размеры зависят и от высоты, и от ширины экрана. */
+dialog.lake-garage{
+  --photo:url("adventure/garage.webp");
+  --ink:#022e40;
+  --glass:linear-gradient(155deg,#104154f7,#001b29f7 77%);
+  --gold:linear-gradient(#ffdf44,#ffc508 77%,#ffae00);
+  --rim:clamp(2px,.42dvh,5px);
+  --shadow:0 3px 0 #03121c66,0 5px 12px #0008,inset 0 2px 3px #ffffff38;
+  --gap:clamp(6px,1.6dvh,20px);
+  --round:clamp(40px,9dvh,94px);
+  --edge:max(var(--gap),env(safe-area-inset-left),env(safe-area-inset-right));
+  position:fixed;inset:0;width:100%;height:100%;height:100dvh;
+  max-width:none;max-height:none;margin:0;padding:0;overflow:hidden;
+  border:0;border-radius:0;background:#05455a var(--photo) center/cover no-repeat;
+  color:#fff;font:900 24px/1.1 "Segoe UI",system-ui,sans-serif;
+  text-shadow:0 2px 3px #00131f;user-select:none;isolation:isolate;
+}
+.lake-garage::backdrop{background:#023845;backdrop-filter:none}
+.lake-garage *{box-sizing:border-box;margin:0;padding:0;letter-spacing:0}
+.lake-garage [hidden]{display:none!important}
+.lake-garage button{
+  display:flex;align-items:center;justify-content:center;gap:.32em;min-height:0;
+  border:var(--rim) solid #fffcf6;border-radius:999px;background:var(--glass);
+  color:inherit;font:inherit;white-space:nowrap;box-shadow:var(--shadow);
+  cursor:pointer;touch-action:manipulation;transition:filter .15s,scale .15s;
+}
+.lake-garage button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.lake-garage button:active{scale:.95}
+@media (hover:hover){.lake-garage button:hover{filter:brightness(1.18)}}
+.lake-garage svg{width:1.2em;height:1.2em;flex:none;filter:drop-shadow(0 2px 1px #0005)}
+.lake-garage :is(strong,b){font-weight:900}
+
+/* Маска совпадает с фоном и при обрезке по краям. Запасной контур для локальных файлов. */
+.lg-photo{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:max(100%,177.778dvh);aspect-ratio:16/9;background:var(--photo) center/100% 100%;
+  pointer-events:none;z-index:-1;
+}
+.lg-photo::after{
+  content:"";position:absolute;inset:0;background:inherit;
+  clip-path:polygon(19.5% 47.5%,26% 50%,36% 51.8%,48% 53.8%,60% 55.2%,72% 56%,71.3% 59.1%,58% 59%,44% 57.7%,34% 56%,27% 53.7%,21.6% 50.7%);
+}
+.lg-photo.lg-masked::after{clip-path:none;mask:var(--stripe) center/100% 100%}
+.lg-photo[data-paint="0"]::after{display:none}
+.lg-photo[data-paint="1"]::after{filter:hue-rotate(145deg) saturate(2.4) brightness(1.55)}
+.lg-photo[data-paint="2"]::after{filter:hue-rotate(201deg) saturate(3) brightness(2.4)}
+.lg-photo[data-paint="3"]::after{filter:hue-rotate(-59deg) saturate(1.45) brightness(2)}
+.lg-photo[data-paint="4"]::after{filter:grayscale(1) brightness(.46)}
+.lg-photo:is([data-model="0"],[data-model="2"])[data-paint]:not([data-paint="4"])::after{display:block;filter:hue-rotate(var(--tint)) saturate(1.7) brightness(1.18)}
+.lg-photo[data-model="0"][data-paint="3"]::after,.lg-photo[data-model="2"][data-paint="1"]::after{opacity:0}
+.lg-photo[data-model="0"]:not(.lg-masked)::after{clip-path:polygon(19% 51%,21% 47%,64% 42%,76% 43%,78% 54%,76% 60%,36% 67%,26% 64%)}
+.lg-photo[data-model="2"]:not(.lg-masked)::after{clip-path:polygon(15% 53%,25% 47%,60% 45%,76% 49%,79% 54%,77% 60%,38% 62%,22% 59%)}
+.lg-top,.lg-bottom{
+  position:absolute;left:var(--edge);right:var(--edge);display:flex;align-items:center;
+  gap:var(--gap);
+}
+.lg-top{top:max(var(--gap),env(safe-area-inset-top))}
+.lg-top strong,.lg-wallet,.lake-garage .lg-round{
+  display:flex;align-items:center;height:var(--round);border:var(--rim) solid #fffcf6;
+  border-radius:999px;background:var(--glass);box-shadow:var(--shadow);
+}
+.lg-top strong,.lg-wallet{padding:0 .55em;font-size:clamp(19px,5.55dvh,56px);white-space:nowrap}
+.lg-wallet{gap:.4em;font-size:clamp(18px,4.9dvh,50px);padding-left:.36em}
+.lg-coin{
+  position:relative;display:inline-grid;place-items:center;flex:none;width:1.3em;height:1.3em;
+  border-radius:50%;border:.065em solid #ffe66c;background:linear-gradient(145deg,#ffe655,#ffad00 62%);
+  box-shadow:inset 0 0 0 .06em #e58600,0 .07em .1em #5e300099;
+}
+.lg-coin i{
+  width:47%;height:35%;border-radius:55% 55% 35% 35% / 95% 95% 40% 40%;margin-top:24%;
+  background:#ffdf4a;box-shadow:0 .04em .04em .02em #c36900;
+}
+.lg-coin::before{
+  content:"";position:absolute;top:17%;left:34%;width:14%;height:20%;background:#ffdf4a;border-radius:50%;
+  box-shadow:0 .035em .025em #ae5800,.22em 0 #ffdf4a,.22em .035em .025em #ae5800,-.2em .16em #ffdf4a,-.2em .195em .025em #ae5800,.42em .16em #ffdf4a,.42em .195em .025em #ae5800;
+}
+.lake-garage .lg-round{width:var(--round);flex:none}
+.lg-round svg{width:100%;height:100%;stroke-width:3.2}
+.lg-top .lg-dress{margin-left:auto}
+.lg-dress svg{width:67%;height:67%;fill:var(--paint);stroke-width:1.7}
+.lake-garage .lg-dress[aria-pressed=true]{border-color:#ffce00}
+.lake-garage :is(.lg-prev,.lg-next){
+  --round:clamp(44px,11.4dvh,116px);position:absolute;top:45%;transform:translateY(-50%);
+}
+.lg-prev{left:var(--edge)}
+.lg-next{right:var(--edge)}
+.lg-bottom{bottom:max(.8dvh,env(safe-area-inset-bottom));flex-direction:column;gap:4.2dvh}
+.lg-palette{display:flex;align-items:center;gap:clamp(10px,2.2dvh,26px);position:relative}
+.lg-palette button{
+  width:clamp(38px,8.8dvh,90px);aspect-ratio:1;
+  background:radial-gradient(ellipse at 29% 18%,#fff9,transparent 25%),var(--paint);
+  box-shadow:var(--shadow),inset 0 -.5dvh 1.5dvh #0006;
+}
+.lg-palette button[aria-pressed=true],.lg-boats button[aria-pressed=true]{
+  outline:calc(1.6 * var(--rim)) solid #ffd009;outline-offset:0;
+}
+.lg-palette svg{width:70%;height:70%;stroke-width:4.5;visibility:hidden}
+.lg-palette [aria-pressed=true] svg{visibility:visible}
+.lg-dressing .lg-palette::before{
+  content:"Одежда Димы";position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);
+  padding:.32em .8em;border-radius:999px;background:var(--glass);white-space:nowrap;font-size:clamp(14px,2.7dvh,24px);
+}
+.lg-dock{
+  width:100%;height:clamp(78px,20dvh,220px);display:grid;align-items:center;
+  grid-template-columns:52fr 20fr 24fr;gap:2%;padding:2.5dvh 1.65%;
+  border-radius:clamp(20px,5dvh,58px);border:calc(var(--rim)*.72) solid #ebfaffb8;
+  box-shadow:var(--shadow);background:var(--glass);
+}
+.lg-boats{display:flex;height:100%;min-height:0;gap:2%;min-width:0}
+.lg-boats button{
+  position:relative;border-radius:clamp(10px,3.3dvh,36px);border-color:#e4fffdba;
+  min-width:0;overflow:hidden;flex:1;background:#328c95 url("boat-lake.webp") center/cover;
+}
+.lg-boats button[aria-pressed=true]{border-color:#ffe363}
+.lg-boats button>svg{width:95%;height:90%;filter:drop-shadow(0 4px 2px #001726a6)}
+.lg-lock{position:absolute;right:4%;bottom:4%;font-size:clamp(15px,4dvh,44px);color:#ffd229}
+.lg-lock svg{display:block;fill:#654216;stroke-width:3}
+.lg-info{
+  height:100%;display:grid;grid-template-columns:1fr auto;align-content:center;align-items:center;
+  border-left:2px solid #ffffff73;padding-left:9%;gap:.28em 0;font-size:clamp(16px,4.6dvh,48px);
+}
+.lg-info b{grid-column:1/-1;font-size:1.12em}
+.lg-info>span{display:flex;align-items:center;gap:.23em;font-size:.81em;white-space:nowrap}
+.lg-info>span svg{width:1.55em;height:1.55em}
+.lg-info .lg-up{width:clamp(32px,5.2dvh,60px);aspect-ratio:1;border-width:2px}
+.lg-up svg{width:85%;height:85%}
+.lake-garage :is(.lg-go,.lg-yes,.lg-up){color:var(--ink);background:var(--gold)}
+.lg-dock .lg-go{height:92%;font-size:clamp(19px,5.7dvh,60px)}
+.lg-go svg{width:1.37em;height:1.37em}
+.lake-garage .lg-confirm{
+  margin:auto;max-width:96%;width:420px;max-height:96dvh;padding:clamp(14px,3dvh,32px) 10px;
+  font:inherit;font-size:clamp(18px,4dvh,28px);color:white;text-align:center;border-radius:24px;
+  background:var(--glass);border:3px solid white;box-shadow:var(--shadow);
+}
+.lg-confirm::backdrop{background:#03182194;backdrop-filter:blur(4px)}
+.lg-confirm div{margin:.5em 0;color:#ffda35}
+.lg-confirm p{font-size:.76em;margin-bottom:1.25em}
+.lg-confirm button{display:inline-flex;font-size:clamp(14px,2.5dvh,18px);padding:.7em;border-width:2px}
+.lg-confirm button:disabled{filter:grayscale(1);opacity:.7;cursor:default}
+
+/* На широком телефоне оставляем весь корпус над палитрой. */
+@media(min-aspect-ratio:19/10){
+  .lg-photo{top:46%}
+  .lg-bottom{gap:2.8dvh}
+}
+@media(max-aspect-ratio:3/2){
+  .lake-garage :is(.lg-prev,.lg-next){top:27%}
+  .lg-top strong{font-size:28px}
+  .lg-wallet{font-size:24px}
+  .lg-info{font-size:22px;padding-left:6%}
+  .lg-dock .lg-go{font-size:26px}
+  .lg-dock{height:17dvh;grid-template-columns:48fr 23fr 25fr;padding-block:2dvh}
+}
+@media(max-height:500px){
+  .lg-dock{padding:1.8dvh 1.4%;gap:1.4%;grid-template-columns:49fr 24fr 24fr}
+  .lg-info{font-size:18px;padding-left:6%}
+  .lg-dock .lg-go{font-size:20px}
+  .lg-bottom{gap:2.5dvh}
+}
+@media(max-width:700px) and (orientation:landscape){
+  .lg-dock{grid-template-columns:44fr 28fr 25fr}
+  .lg-info{font-size:16px}
+  .lg-dock .lg-go{font-size:17px}
+  .lg-info>span svg{display:none}
+  .lg-top strong,.lg-wallet{font-size:18px}
+  .lg-dock{min-height:78px}
+}
+/* Вертикально оставляем катер целиком, а меню переносим на две строки. */
+@media(max-aspect-ratio:6/5), (max-width:510px){
+  dialog.lake-garage{--round:clamp(40px,6.6dvh,64px);--gap:8px;--rim:2px}
+  .lake-garage::before{content:"";position:absolute;inset:0;z-index:-2;background:#062e40a6;backdrop-filter:blur(12px)}
+  .lg-photo{top:34%;width:min(142%,112dvh);mask-image:linear-gradient(transparent,#000 14% 83%,transparent)}
+  .lg-top strong{font-size:20px}
+  .lg-wallet{font-size:18px}
+  .lake-garage :is(.lg-prev,.lg-next){top:21%;--round:clamp(42px,6dvh,72px)}
+  .lg-bottom{gap:2.4dvh;bottom:max(10px,env(safe-area-inset-bottom))}
+  .lg-dock{
+    height:clamp(162px,29dvh,350px);padding:1.8dvh 3%;gap:1.8dvh 3%;border-radius:26px;
+    grid-template-columns:1fr 1fr;grid-template-rows:1.2fr 1fr;
+  }
+  .lg-boats{grid-column:1/-1;gap:3%}
+  .lg-boats button{border-radius:16px}
+  .lg-info{border:0;padding:0;font-size:20px;gap:0}
+  .lg-info .lg-up{width:38px;grid-column:2;grid-row:1/3}
+  .lg-info b{grid-column:1}
+  .lg-dock .lg-go{font-size:20px;max-height:84px}
+  .lg-palette{gap:12px}
+  .lg-palette button{width:clamp(42px,12vw,76px)}
+  .lg-lock{font-size:18px}
+  .lg-confirm .lg-yes,.lg-confirm .lg-cancel{font-size:15px}
+}
+@media(max-width:440px){
+  dialog.lake-garage{--round:44px}
+  .lg-top strong,.lg-wallet{font-size:16px;padding:0 .45em}
+  .lg-info{font-size:17px}
+  .lg-dock .lg-go{font-size:18px}
+}
+@media(max-width:360px){
+  dialog.lake-garage{--round:36px;--gap:5px}
+  .lg-top strong,.lg-wallet,.lg-dock .lg-go{font-size:15px}
+  .lg-info{font-size:16px}
+  .lg-info>span svg{display:none}
+  .lg-confirm .lg-yes,.lg-confirm .lg-cancel{font-size:13px}
+}

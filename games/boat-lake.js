@@ -77,13 +77,17 @@
     };
   }
 
-  function create({sound,notify,onStop}){
+  function create(options){
+    const {sound,notify,onStop}=options;
     const game=byId('game'),root=byId('helm'),view=byId('lakeView');
-    const controls=BoatControls.create({root,limit,blocked,notify});
+    const controls=BoatControls.create({root,limit,blocked,notify,maxSpeed:()=>trip.maxSpeed,course:()=>trip.mode!=='lake'});
     const state=controls.state,engine=BoatAudio.create();
     const canvas=byId('landmarks'),ctx=canvas.getContext('2d');
+    const spray=byId('spray'),jetContext=spray.getContext('2d');
     const map=byId('radar').getContext('2d'),bow=byId('bow'),wheel=byId('steering');
-    let active=false,anchored=false,time=0,place=openLake,water,lastRadar=-1;
+    let active=false,anchored=false,time=0,place=openLake,water,lastRadar=-1,lastWidth,lastHeight;
+    const trip=LakeAdventures.create({...options,state,controls,engine,stop,place:()=>place});
+    const scene=LakeScene.create(ctx,trip,state);
     loadArt();
     try {water=waterSurface(byId('water'));} catch {water=null;}
     function drive(){
@@ -92,6 +96,7 @@
       game.classList.add('driving');
       root.hidden=view.hidden=false;
       controls.enable(true);
+      trip.refresh();
       engine.update(sound(),0,0);
       frame(0);
     }
@@ -102,11 +107,10 @@
       game.classList.remove('driving');
       game.classList.toggle('anchored',stay);
       root.hidden=true;view.hidden=!stay;
+      bow.hidden=false;
       if(stay) frame(0);
       onStop(stay);
     }
-    byId('dock').addEventListener('click',()=>stop(false));
-    byId('anchor').addEventListener('click',()=>stop(true));
     window.addEventListener('pagehide',engine.stop);
     document.addEventListener('visibilitychange',()=>{if(document.hidden)engine.stop();});
     function radar(){
@@ -117,8 +121,15 @@
       }
       disc(0,0,118,'#edfdfa');disc(0,0,113,'#085470');
       disc(0,0,104,'#0e8fa6');disc(0,0,84,'#087793');
+      if(trip.mode!=='lake'){
+        map.beginPath();map.arc(0,0,109,0,tau);map.clip();
+        scene.radar(map,disc);
+        map.restore();return;
+      }
       const scale=103/limit;
       map.scale(scale,scale);
+      const zone=trip.zone;
+      disc(zone.x,zone.z,zone.r,'#ff4538');disc(zone.x,zone.z,zone.r-4,'#a33135');
       for(const p of islands){
         disc(p.x,p.z,p.w*.56,'#ffec9f');
         disc(p.x,p.z,p.w*.46,p===place?'#ff8b23':'#51bd75');
@@ -131,37 +142,49 @@
     }
 
     function frame(dt){
+      const paused=!anchored&&document.querySelector('dialog[open]');
+      if(paused){
+        engine.stop();
+        if(canvas.clientWidth===lastWidth&&canvas.clientHeight===lastHeight)return;
+        dt=0;
+      }
+      dt=Math.min(.08,dt);
       time+=Math.min(.1,dt);
-      if(!anchored){
+      if(!anchored&&!paused){
         // После пропуска кадров не выполняем накопившийся поворот одним скачком.
-        controls.update(Math.min(dt,.08));
+        controls.update(dt);
+        trip.tick(dt);
+        if(document.querySelector('dialog[open]'))return;
         wheel.style.transform='translate(-50%,-50%) rotate('+state.steer*63+'deg)';
         engine.update(sound(),state.speed,state.steer);
         const speed=Math.round(state.speed*3.6)+' км/ч';
         if(byId('boatSpeed').textContent!==speed) byId('boatSpeed').textContent=speed;
-        place=islands.find(p=>distance(p,state.x,state.z)<p.w*.61+33) || openLake;
+        if(trip.mode==='lake')place=islands.find(p=>distance(p,state.x,state.z)<p.w*.61+33) || openLake;
         const edge=Math.hypot(state.x,state.z)>limit-3;
-        const name=edge?'Край озера · Поверни':place.fish?place.name+' · '+place.hint:place.name;
+        const name=trip.restricted?'Зона патруля':edge?'Край озера · Поверни':place.fish?place.name+' · '+place.hint:place.name;
         if(byId('location').textContent!==name) byId('location').textContent=name;
         if(dt===0 || time-lastRadar>=.06){radar();lastRadar=time;}
       }
       const w=innerWidth,h=innerHeight;
+      lastWidth=w;lastHeight=h;
       const pixel=Math.min(devicePixelRatio||1,1.3,1536/Math.max(w,h));
       if(canvas.width!==Math.round(w*pixel)||canvas.height!==Math.round(h*pixel)){
         canvas.width=Math.round(w*pixel);canvas.height=Math.round(h*pixel);
       }
       ctx.setTransform(pixel,0,0,pixel,0,0);
       ctx.clearRect(0,0,w,h);
-      const pace=Math.abs(state.speed)/14;
+      const pace=Math.min(1,Math.abs(state.speed)/14);
       const bob=Math.sin(time*1.8)*1.4+pace*Math.sin(time*6)*2.1;
-      const horizon=h*(anchored?.316:.401)+bob;
+      const special=trip.mode!=='lake',reverse=!anchored&&trip.camera===2;
+      const viewState=reverse?{...state,heading:state.heading+Math.PI}:state;
+      const horizon=h*(anchored?.316:trip.mode==='night'?.384:reverse?.27:.317)+bob;
       const focal=Math.max(w*.65,h*.57);
-      if(water)water(state,w,h,horizon,focal,time);
+      if(water)water(viewState,w,h,horizon,focal,time);
       const sky=art.lake;
       if(sky.naturalWidth){
         // Попеременное отражение панорамы даёт непрерывный обзор на 360 градусов.
         const tw=Math.max(horizon*4.68,w*1.17);
-        const u=.5+state.heading*2/tau+state.x*.00054;
+        const u=.5+viewState.heading*2/tau+state.x*.00054;
         const center=Math.floor(u);
         for(let i=center-1;i<=center+1;i++){
           ctx.save();ctx.translate(w/2+(i-u)*tw,0);
@@ -173,8 +196,9 @@
         if(sky.naturalWidth) ctx.drawImage(sky,0,471,sky.naturalWidth,sky.naturalHeight-471,0,horizon,w,h-horizon);
         else {ctx.fillStyle='#0a99ac';ctx.fillRect(0,horizon,w,h);}
       }
-      const c=Math.cos(state.heading),s=Math.sin(state.heading);
-      const markers=islands.map(p=>{
+      if(special)scene.backdrop(w,h,horizon,time);
+      const c=Math.cos(viewState.heading),s=Math.sin(viewState.heading);
+      const markers=special?[]:islands.map(p=>{
         const x=p.x-state.x,z=p.z-state.z;
         return {p,depth:x*s-z*c,side:x*c+z*s};
       }).sort((a,b)=>b.depth-a.depth);
@@ -196,7 +220,7 @@
         ctx.globalAlpha=1;
       }
       // Буйки заранее показывают границу, за которую катер не выйдет.
-      if(Math.hypot(state.x,state.z)>limit-60){
+      if(!special&&Math.hypot(state.x,state.z)>limit-60){
         for(let i=0;i<48;i++){
           const dx=Math.cos(i*tau/48)*(limit+8)-state.x,dz=Math.sin(i*tau/48)*(limit+8)-state.z;
           const z=dx*s-dz*c;
@@ -224,7 +248,15 @@
         ctx.lineWidth=Math.max(.65,13/z);
         ctx.beginPath();ctx.moveTo(px,y);ctx.lineTo(px+89/z,y);ctx.stroke();
       }
-      if(pace>.03){
+      if(trip.mode==='jet'){
+        if(spray.width!==canvas.width||spray.height!==canvas.height){
+          spray.width=canvas.width;spray.height=canvas.height;
+        }
+        jetContext.setTransform(pixel,0,0,pixel,0,0);
+        jetContext.clearRect(0,0,w,h);
+        trip.jet.draw(jetContext,w,h,horizon,dt);
+      }else if(!anchored)scene.draw(w,h,horizon,focal,time,bob);
+      if(pace>.03&&trip.camera===1){
         ctx.fillStyle='#ebffff';
         for(let i=0;i<180;i++){
           const f=(time*1.7+i*.618)%1,sign=i%2?1:-1;
@@ -237,7 +269,7 @@
       }
       bow.style.transform='translate(-50%,'+bob+'px) rotate('+(-state.steer*2.6*pace)+'deg)';
     }
-    return {drive,frame,get active(){return active;},get anchored(){return anchored;},get place(){return place;}};
+    return {drive,frame,earn:trip.earn,get active(){return active;},get anchored(){return anchored;},get place(){return place;}};
   }
   window.BoatLake={create};
 })();
