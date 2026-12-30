@@ -139,6 +139,9 @@
         disc(p.x,p.z,p.w*.46,p===place?'#ff8b23':'#51bd75');
         if(p.art!=='pine') disc(p.x,p.z,7,'#e64229');
       }
+      for(const [i,[x,z]] of trip.tokens.entries())if(!trip.collected(i)){
+        disc(x,z,8,'#773d04');disc(x,z,6,'#ffde20');
+      }
       map.translate(state.x,state.z);map.rotate(state.heading);
       map.beginPath();map.moveTo(0,-22);map.lineTo(15,16);map.lineTo(0,10);map.lineTo(-15,16);
       map.closePath();map.strokeStyle='#013443';map.lineWidth=5;map.stroke();

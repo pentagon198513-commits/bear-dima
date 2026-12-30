@@ -44,25 +44,31 @@ test('Отпускание газа в меню и повторное нажат
   assert.equal(state.steer,0);
 });
 
-test('Погоня: пять ворот, поражение без манёвров и повторный старт',()=>{
+test('Кубок и погони: управление, финиш, поражение и повторный старт',()=>{
   const raceCode=new vm.Script(fs.readFileSync(require.resolve('../games/lake-race.js'),'utf8'));
   for(const kmh of [30,50,70,85]){
     const base=kmh/3.6;
-    const {window,enable,state,key,update,release}=setup({maxSpeed:()=>base,course:()=>true});
+    const {window,enable,state,key,update,release}=setup({
+      maxSpeed:()=>base*(race.penalty?.6:race.boost?1.52:1),course:()=>true
+    });
     raceCode.runInNewContext({window});
     enable(true);
     const results=[];
     const race=window.LakeRace.create({state,sound:()=>null,haptic(){},notify(){},play(){},
-      finish:(win,count)=>results.push({win,count})});
-    for(const mode of ['прямо','день','ночь','стоянка']){
+      finish:(win,count,cause)=>results.push({win,count,cause})});
+    for(const mode of ['прямо','день','ночь','стоянка',0,1,2,3,4,5]){
       release();
       Object.assign(state,{x:0,z:0,heading:0});
-      race.start(mode==='ночь');
+      race.start(mode==='ночь',typeof mode==='number'?mode:-1);
       results.length=0;
-      if(mode!=='стоянка')key('ArrowUp');
+      race.tick(.08,base);
+      assert.equal(race.time,0);
+      assert.ok(race.gateZ(race.course.total-1)>1300);
+      key('ArrowUp');
       let held='';
-      for(let i=0;i<800&&!results.length;i++){
-        // Учитываем инерцию: отпускаем руль перед центром следующих ворот.
+      for(let i=0;i<5000&&!results.length;i++){
+        if(mode==='стоянка'&&i===12)key('ArrowUp','keyup');
+        if(race.course.kind==='race'&&!race.cooldown&&!race.boost)race.turbo();
         const dx=race.gateX(race.next)-state.x-Math.sin(state.heading)*state.speed*.7;
         const next=mode==='прямо'||Math.abs(dx)<1?'':dx<0?'ArrowLeft':'ArrowRight';
         if(held!==next){
@@ -74,11 +80,22 @@ test('Погоня: пять ворот, поражение без манёвр�
       }
       race.tick(.08,base);
       assert.equal(results.length,1);
-      const win=mode==='день'||mode==='ночь';
-      assert.equal(results[0].win,win,kmh+' км/ч: '+mode);
-      if(win)assert.equal(results[0].count,5);
+      const win=mode!=='стоянка'&&mode!=='прямо';
+      assert.equal(results[0].win,win,kmh+' км/ч: '+mode+' '+JSON.stringify(results[0]));
+      if(win)assert.ok(results[0].count>=race.course.goal);
     }
   }
+});
+
+test('Кубок: нельзя открыть финал в обход этапов, сохраняется лучшее время',()=>{
+  const window={},storage=new Map();
+  const localStorage={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)};
+  vm.runInNewContext(fs.readFileSync(require.resolve('../games/lake-race.js'),'utf8'),{window,localStorage});
+  const cup=window.LakeRace;
+  assert.equal(cup.save(5,20),undefined);
+  for(let i=0;i<6;i++)cup.save(i,120);
+  cup.save(1,130);cup.save(0,100);
+  assert.deepEqual([...cup.records()],[100,120,120,120,120,120]);
 });
 
 test('На стоянке вращается руль, но не корпус. Разгон, выбег и задний ход', () => {
