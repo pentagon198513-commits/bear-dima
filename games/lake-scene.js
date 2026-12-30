@@ -34,9 +34,10 @@
         const img=images[key]=new Image();
         img.src='adventure/'+key+'.webp';
       }
-      return images[key].naturalWidth?images[key]:null;
+      const img=images[key];
+      return img.complete&&img.naturalWidth?img:null;
     }
-    ['rear','front','patrol','heli','moon','falls','bridge','wake'].forEach(art);
+    ['rear','grove','cliff','chalet','beacon','bridge','moon','wake','front','patrol','heli','falls'].forEach(art);
     function ship(){
       const cfg=trip.config,key=models[cfg.model][Number(trip.camera===2)],img=art(key);
       if(!img)return null;
