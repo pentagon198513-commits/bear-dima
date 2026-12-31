@@ -15,7 +15,7 @@
 <g id="house"><path fill="#923b39" d="M0 0v-54l36-34 36 34V0Z"/><path fill="#592e38" d="M54-93h10v32H54z"/><path stroke="#fffaf0" stroke-width="9" stroke-linejoin="round" d="M-6-49L36-91 78-49" fill="none"/><path stroke="#ffc567" stroke-width="18" d="M18-39v22m36 0v-22M36-61v13"/><path stroke="#713b31" stroke-width="2" d="M18-39v22m36 0v-22M9-28h54"/></g></defs>
 <circle cx="722" cy="42" r="25" fill="#ffe5aa"/><path fill="#7293ab" d="M0 35Q230 66 430 120T810 80T1200 90V185H0Z"/><g id="forest"></g>
 <path fill="#d2e3eb" d="M0 115Q280 90 560 137T1100 90V185H0Z"/><use href="#house" transform="translate(417 145) scale(.93)"/><use href="#house" transform="translate(574 146) scale(.62)"/><use href="#house" transform="translate(636 144) scale(.88)"/><use href="#tree" transform="translate(534 36) scale(1.2)"/><path fill="#eff3f2" d="M0 120Q180 80 450 140T1100 80V185H0Z"/><g id="pines"></g><path fill="#fffcf6" d="M0 125Q270 188 510 157T1100 148V186H0Z"/></svg></header>
-<main><section id="owner" hidden><label class="pick"><span>＋ Добавить фотографии</span><input id="files" type="file" accept="image/*" multiple aria-label="Добавить фотографии"></label>
+<main><noscript><a href="/photos">Открыть фотографии</a></noscript><section id="owner" hidden><label class="pick"><span>＋ Добавить фотографии</span><input id="files" type="file" accept="image/*" multiple aria-label="Добавить фотографии"></label>
 <p>Выбери снимки, и загрузка начнётся сразу.<br><small>JPEG, PNG или WebP · до 25 МБ за кадр</small></p>
 <details><summary>Не открывается выбор фото?</summary><p>Попробуй выбрать файлы здесь. Если окно не появилось, открой личную ссылку в Safari.</p><input type="file" id="backup" multiple aria-label="Выбрать файлы"></details>
 <small>Снимки доступны всем, у кого есть ссылка на альбом.</small></section>
@@ -29,6 +29,7 @@ const token=location.hash.slice(1),admin=/^[0-9a-f]{48}$/.test(token),auth={'x-k
 for(let i=0;i<115;i++)$('snow').innerHTML+='<b style="left:'+Math.random()*100+'%;width:'+(1+Math.random()*3)+'px;aspect-ratio:1;opacity:'+Math.random()+';animation-delay:-'+Math.random()*12+'s"></b>'
 for(let i=0;i<41;i++)$('forest').innerHTML+='<use href="#tree" transform="translate('+i*28+' '+(55+Math.sin(i*.27)*22+Math.random()*25)+') scale(.56)" opacity=".55"/>'
 for(let x of [30,110,170,235,310,380,744,810,875,940,1020,1080])$('pines').innerHTML+='<use href="#tree" transform="translate('+x+' 155) scale('+(1+Math.abs(550-x)/700)+') translate(0 -101)"/>'
+if(admin){const a=document.createElement('a');a.textContent='Открыть системную форму загрузки';a.href=base.slice(0,-4)+'camera/'+token;$('owner').prepend(a,document.createElement('br'),document.createElement('br'))}
 $('owner').hidden=$('remove').hidden=!admin
 $('copyText').value=home
 $('copyText').onclick=e=>e.target.select()
