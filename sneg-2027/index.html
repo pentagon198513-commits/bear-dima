@@ -1,6 +1,12 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Снежный кадр • 2027</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#142c46;background:#fffcf6;font:16px system-ui,sans-serif;text-align:center}header{background:radial-gradient(ellipse at bottom,#496e89,#142e50 64%,#091c36);color:white;overflow:hidden;position:relative;padding:26px 0 165px}nav,main{width:min(1060px,91%);margin:auto}nav,.bar{display:flex;align-items:center;justify-content:space-between}nav{font:italic 22px Georgia;position:relative;z-index:2}button,a{font:600 16px system-ui;cursor:pointer;text-decoration:none;border:none;background:#ae2838;color:white;border-radius:30px;padding:13px 22px;display:inline-flex;align-items:center;justify-content:center;gap:8px}button:hover,a:hover{filter:brightness(1.13)}button:disabled{opacity:.5}nav button{background:#ffffff10;border:1px solid #ffffff60;font-size:14px;padding:10px 15px}h1,h2,h3{font:normal clamp(44px,7vw,80px)/1.07 Georgia;margin:0}h1{margin-top:33px;text-shadow:0 2px 20px #142b48}h1 i{display:block;color:#ffdea0;font-size:1.04em}h2{font-size:clamp(28px,4vw,40px)}h3{font-size:27px}#scene,#snow{position:absolute;bottom:0;left:0;width:100%;pointer-events:none}#scene{height:185px}#snow{height:100%;overflow:hidden}#snow b{position:absolute;background:white;border-radius:100%;animation:fall 12s infinite linear}@keyframes fall{from{transform:translateY(-15px)}to{transform:translate(24px,560px)}}@media(prefers-reduced-motion:reduce){#snow{display:none}}main{padding:18px 0 60px}.bar{margin:12px 0 24px;flex-wrap:wrap;gap:14px}small{color:#607386;font-size:14px}#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(240px,45%),1fr));gap:14px}#grid button{padding:0;background:#f0e9df;border-radius:16px;overflow:hidden}#grid img{width:100%;aspect-ratio:1;object-fit:cover}#empty{padding:35px 14px;border:1px dashed #cbbfa9;border-radius:22px;background:#faf5eb}p{line-height:1.55;color:#506178}dialog{border:none;border-radius:26px;color:inherit;padding:22px;width:min(410px,94%);background:#fffcf6}dialog::backdrop{background:#061223dd}dialog img{max-width:100%;display:block;margin:12px auto;max-height:68dvh}#viewer{width:min(94%,1050px);background:#0b1c32;color:white;padding:13px}#viewer button,.light{background:#e8e4da;color:#152944}dialog button,dialog a{margin:4px;padding:11px 15px}#qr img{width:260px}#note{color:#902336}#owner{margin-bottom:20px}#owner button{width:min(340px,100%)}[hidden]{display:none!important}@media(max-width:600px){header{padding-bottom:144px}nav{font-size:19px}#scene{height:150px}#grid{gap:8px}h1{margin-top:42px}.bar{margin-top:4px}}
+
+.pick{position:relative;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;padding:15px 26px;background:#ae2838;border-radius:28px;color:white;font-weight:600;min-height:54px}
+.pick input{position:absolute;inset:0;width:100%;height:100%;font-size:18px;opacity:0.001;cursor:pointer}
+.pick:focus-within{outline:3px solid #d3a254;outline-offset:3px}
+#owner p{margin:12px auto;max-width:440px}#owner summary{cursor:pointer;color:#395471;padding:8px}#backup{max-width:96%;font-size:16px;padding:12px}#owner[data-busy] .pick{opacity:.55}
+#note{overflow-wrap:anywhere}#copyText{width:98%;font-size:16px}
 </style>
 <header><div id="snow"></div><nav><span>✧ Снежный кадр</span><button id="show"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 1h5v5H1zM12 1h5v5h-5zM1 12h5v5H1zM10 10h3v3h4v4M10 15v3M16 9v2"/></svg>QR-код</button></nav>
 <h1>С Новым годом!<i>2027</i></h1>
@@ -9,20 +15,32 @@
 <g id="house"><path fill="#923b39" d="M0 0v-54l36-34 36 34V0Z"/><path fill="#592e38" d="M54-93h10v32H54z"/><path stroke="#fffaf0" stroke-width="9" stroke-linejoin="round" d="M-6-49L36-91 78-49" fill="none"/><path stroke="#ffc567" stroke-width="18" d="M18-39v22m36 0v-22M36-61v13"/><path stroke="#713b31" stroke-width="2" d="M18-39v22m36 0v-22M9-28h54"/></g></defs>
 <circle cx="722" cy="42" r="25" fill="#ffe5aa"/><path fill="#7293ab" d="M0 35Q230 66 430 120T810 80T1200 90V185H0Z"/><g id="forest"></g>
 <path fill="#d2e3eb" d="M0 115Q280 90 560 137T1100 90V185H0Z"/><use href="#house" transform="translate(417 145) scale(.93)"/><use href="#house" transform="translate(574 146) scale(.62)"/><use href="#house" transform="translate(636 144) scale(.88)"/><use href="#tree" transform="translate(534 36) scale(1.2)"/><path fill="#eff3f2" d="M0 120Q180 80 450 140T1100 80V185H0Z"/><g id="pines"></g><path fill="#fffcf6" d="M0 125Q270 188 510 157T1100 148V186H0Z"/></svg></header>
-<main><section id="owner" hidden><button id="upload">＋ Добавить фотографии</button><input id="files" type="file" multiple accept="image/*" hidden><p>Все, у кого есть QR-код, увидят эти снимки.<br><small>JPEG, PNG или WebP · до 25 МБ за кадр</small></p></section>
+<main><section id="owner" hidden><label class="pick"><span>＋ Добавить фотографии</span><input id="files" type="file" accept="image/*" multiple aria-label="Добавить фотографии"></label>
+<p>Выбери снимки, и загрузка начнётся сразу.<br><small>JPEG, PNG или WebP · до 25 МБ за кадр</small></p>
+<details><summary>Не открывается выбор фото?</summary><p>Попробуй выбрать файлы здесь. Если окно не появилось, открой личную ссылку в Safari.</p><input type="file" id="backup" multiple aria-label="Выбрать файлы"></details>
+<small>Снимки доступны всем, у кого есть ссылка на альбом.</small></section>
 <div class="bar"><h2>Фото вечера</h2><small id="count"></small></div><p id="note" role="status"></p><div id="grid"></div><section id="empty" hidden><svg width="72" height="62" viewBox="0 0 72 62" fill="none" stroke="#9e2938" stroke-width="2.5"><rect x="8" y="16" width="56" height="37" rx="8"/><circle cx="36" cy="34" r="12"/><path d="M22 16l5-8h18l5 8M52 24h6M30 34q0-5 5-6"/></svg><h3>Ждём первые кадры</h3><p>Новые фотографии появятся здесь автоматически.</p></section></main>
-<dialog id="qr"><h3>Фото с праздника</h3><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAA4QAAAOEAQAAAADRNcKWAAAFPklEQVR4nO3dTW6kOhAA4PJT9nCDuf+x5gZwAs+iAf92pFlMBz2+WiShcfMpXpUKu5xyfDb2/z4MRhCJRCKRSCQSiUQikUgkEolEIpFIJBKJRCKRSCQSiTcQUx9rRErrdXeNiNhTKoOPy73+0ttHTcQPBZFIJBKJxGeKka+IWHLuLt+O637kvEUcP9486ojtCbNKJBKJRCLxjuJYf4k40pm9rtgcsaeU83ZVe5rMaP6oG/yPRCKRSCQSiXGVaH6nVBdwzrdVOW/t8H2W2Pyd+A+CSCQSiUTiM8Wv72+nWPL5IyJy7Cly7OvrR4rlqN8cv85x38UTZpVIJBKJROIdxD7PydPLPVWZTERcCdCZ9kQsW/+ANx0InzCrRCKRSCQSbyfONk6tERFLzmX7VUq/rmU4S87lst6hNT5qKn4kiEQikUgkPlOs6jmz+ku+SjmlslNu1IWeZtx3h0k8YVaJRCKRSCTeTJxVYrpiTdlRVRd1SuxXT524yjv65xCJRCKRSPwZsemLM35WdlSV5jjDN2Ztd9703tE/h0gkEolE4k+IJZPp+iF3WVCp2JQb9VqcZtf58bx1Kn4oiEQikUgkEq/mOEPXnL39a4yh9/F2vNqyDplIJBKJROJPidU65PTaG372wEnVjXK55GpIt+a4/saSo6xNbhKdJ8wqkUgkEonEO4j9+pxjQc54ZNWwXCfXy3Bmy3XK86zPIRKJRCKR+LN5zrDIeLneQuV2VfF25UMR0S08rg/zjHqIPIdIJBKJROKHY7ayptzoKjv1Pqplcve8MXxDnkMkEolEIvHjYuqW1wzraZatujzOeGjGfdcTsCzr2c4P9ifMKpFIJBKJxJuJQ00mTzoBLtdG8vW63K8t5RFRH1q+p9Qt64nHzSqRSCQSicQfE9v9Vvm16aor6pQqTmov69MeypBy1Gf15O26eMKsEolEIpFIvIPYn29Vv4/a1zgOtGo2kpdDy8vlkdOUBOh9PGFWiUQikUgk3kHsN413i4ePQcuwSnnYjTV707XkMaxDJhKJRCKR+KH4qi+aOs1xVHlToqmLOud55XXsa982cFyq/IRZJRKJRCKReAdx3Ffe9crJbVEn5iWf2aLlupOOfeVEIpFIJBI/Lk6PIB9fNkXM2gEe8Vcvr+Q5RCKRSCQSPxVDOhNDdWZW1Pm+RWD3ZPUcIpFIJBKJ93lv1SQx8+7G52XJkWbFn7E09IRZJRKJRCKReAexP8ezrtiUy+XdS6lmXFfe6dIeeQ6RSCQSicTPRrvfanv9rlOZZltVt3vq6P937rJKVSedaBsNVvGEWSUSiUQikXhHMaU14jjHYT0+O6o4e0rDuQ8RkdKv6+6eUkyiDJ6I/z6IRCKRSCQ+U5z2Q24qNrk51vM86KFrnVOO6yxnPKTrDFD1HCKRSCQSibdYn1NimWwz3+p1N283l7/tlmx9DpFIJBKJxJ8Rm/1R5ePjMPK9PZH8V3s0RNSvp5oDyr8TPxJEIpFIJBKfKX511+UFVPR/VXev5GZfzyFlvfJ4FkQTT5hVIpFIJBKJdxD7PGeIkrWc2U2dCpXPypHmJfc5w/ocIpFIJBKJ9xPr9je/j21Y9eV6vNWquwOeX6u3ZK3lkbf7H4lEIpFIJP5Pxb6eM6xGXtpPli1S+2Yqx76+9laVJjpH7LNd5k+YVSKRSCQSiXcQmzxnzEvStVU8VUPKzvEz8jU4v7aen70Du3HxjFklEolEIpF4BzG9Ocbhn8X+hFklEolEIpFIJBKJRCKRSCQSiUQikUgkEolEIpFIJBJf8QfjtmAtF+xaIwAAAABJRU5ErkJggg==" alt="QR-код альбома"><p>Наведи камеру телефона на код,<br>чтобы открыть альбом.</p><button id="copy">Скопировать ссылку</button><button class="light" onclick="this.parentNode.close()">Закрыть</button></dialog>
+<dialog id="qr"><h3>Фото с праздника</h3><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAA4QAAAOEAQAAAADRNcKWAAAFPklEQVR4nO3dTW6kOhAA4PJT9nCDuf+x5gZwAs+iAf92pFlMBz2+WiShcfMpXpUKu5xyfDb2/z4MRhCJRCKRSCQSiUQikUgkEolEIpFIJBKJRCKRSCQSiTcQUx9rRErrdXeNiNhTKoOPy73+0ttHTcQPBZFIJBKJxGeKka+IWHLuLt+O637kvEUcP9486ojtCbNKJBKJRCLxjuJYf4k40pm9rtgcsaeU83ZVe5rMaP6oG/yPRCKRSCQSiXGVaH6nVBdwzrdVOW/t8H2W2Pyd+A+CSCQSiUTiM8Wv72+nWPL5IyJy7Cly7OvrR4rlqN8cv85x38UTZpVIJBKJROIdxD7PydPLPVWZTERcCdCZ9kQsW/+ANx0InzCrRCKRSCQSbyfONk6tERFLzmX7VUq/rmU4S87lst6hNT5qKn4kiEQikUgkPlOs6jmz+ku+SjmlslNu1IWeZtx3h0k8YVaJRCKRSCTeTJxVYrpiTdlRVRd1SuxXT524yjv65xCJRCKRSPwZsemLM35WdlSV5jjDN2Ztd9703tE/h0gkEolE4k+IJZPp+iF3WVCp2JQb9VqcZtf58bx1Kn4oiEQikUgkEq/mOEPXnL39a4yh9/F2vNqyDplIJBKJROJPidU65PTaG372wEnVjXK55GpIt+a4/saSo6xNbhKdJ8wqkUgkEonEO4j9+pxjQc54ZNWwXCfXy3Bmy3XK86zPIRKJRCKR+LN5zrDIeLneQuV2VfF25UMR0S08rg/zjHqIPIdIJBKJROKHY7ayptzoKjv1Pqplcve8MXxDnkMkEolEIvHjYuqW1wzraZatujzOeGjGfdcTsCzr2c4P9ifMKpFIJBKJxJuJQ00mTzoBLtdG8vW63K8t5RFRH1q+p9Qt64nHzSqRSCQSicQfE9v9Vvm16aor6pQqTmov69MeypBy1Gf15O26eMKsEolEIpFIvIPYn29Vv4/a1zgOtGo2kpdDy8vlkdOUBOh9PGFWiUQikUgk3kHsN413i4ePQcuwSnnYjTV707XkMaxDJhKJRCKR+KH4qi+aOs1xVHlToqmLOud55XXsa982cFyq/IRZJRKJRCKReAdx3Ffe9crJbVEn5iWf2aLlupOOfeVEIpFIJBI/Lk6PIB9fNkXM2gEe8Vcvr+Q5RCKRSCQSPxVDOhNDdWZW1Pm+RWD3ZPUcIpFIJBKJ93lv1SQx8+7G52XJkWbFn7E09IRZJRKJRCKReAexP8ezrtiUy+XdS6lmXFfe6dIeeQ6RSCQSicTPRrvfanv9rlOZZltVt3vq6P937rJKVSedaBsNVvGEWSUSiUQikXhHMaU14jjHYT0+O6o4e0rDuQ8RkdKv6+6eUkyiDJ6I/z6IRCKRSCQ+U5z2Q24qNrk51vM86KFrnVOO6yxnPKTrDFD1HCKRSCQSibdYn1NimWwz3+p1N283l7/tlmx9DpFIJBKJxJ8Rm/1R5ePjMPK9PZH8V3s0RNSvp5oDyr8TPxJEIpFIJBKfKX511+UFVPR/VXev5GZfzyFlvfJ4FkQTT5hVIpFIJBKJdxD7PGeIkrWc2U2dCpXPypHmJfc5w/ocIpFIJBKJ9xPr9je/j21Y9eV6vNWquwOeX6u3ZK3lkbf7H4lEIpFIJP5Pxb6eM6xGXtpPli1S+2Yqx76+9laVJjpH7LNd5k+YVSKRSCQSiXcQmzxnzEvStVU8VUPKzvEz8jU4v7aen70Du3HxjFklEolEIpF4BzG9Ocbhn8X+hFklEolEIpFIJBKJRCKRSCQSiUQikUgkEolEIpFIJBJf8QfjtmAtF+xaIwAAAABJRU5ErkJggg==" alt="QR-код альбома"><p>Наведи камеру телефона на код,<br>чтобы открыть альбом.</p><input id="copyText" aria-label="Гостевая ссылка" readonly style="padding:10px;border:1px solid #ccc;border-radius:10px;margin-bottom:10px"><button id="copy">Скопировать ссылку</button><button class="light" onclick="this.parentNode.close()">Закрыть</button></dialog>
 <dialog id="viewer"><img id="photo" alt="Фото вечера"><a id="save" download>↓ Скачать</a><button id="remove" hidden>Удалить</button><button onclick="this.parentNode.close()">Закрыть</button></dialog>
 <script>
 const $=id=>document.getElementById(id),home='https://sneg-kadr-2027.pentagon198513.chatgpt.site/',base=(location.hostname.endsWith('github.io')?home:'/')+'pic/'
+window.addEventListener('hashchange',()=>location.reload())
 const token=location.hash.slice(1),admin=/^[0-9a-f]{48}$/.test(token),auth={'x-key':token}
 for(let i=0;i<115;i++)$('snow').innerHTML+='<b style="left:'+Math.random()*100+'%;width:'+(1+Math.random()*3)+'px;aspect-ratio:1;opacity:'+Math.random()+';animation-delay:-'+Math.random()*12+'s"></b>'
 for(let i=0;i<41;i++)$('forest').innerHTML+='<use href="#tree" transform="translate('+i*28+' '+(55+Math.sin(i*.27)*22+Math.random()*25)+') scale(.56)" opacity=".55"/>'
 for(let x of [30,110,170,235,310,380,744,810,875,940,1020,1080])$('pines').innerHTML+='<use href="#tree" transform="translate('+x+' 155) scale('+(1+Math.abs(550-x)/700)+') translate(0 -101)"/>'
 $('owner').hidden=$('remove').hidden=!admin
-$('show').onclick=()=>$('qr').showModal()
-$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(home);$('copy').textContent='Ссылка скопирована'}catch{prompt('Ссылка на альбом',home)}}
+$('copyText').value=home
+$('copyText').onclick=e=>e.target.select()
+$('show').onclick=()=>{$('copy').textContent='Скопировать ссылку';$('qr').showModal()}
+$('copy').onclick=async()=>{
+ const field=$('copyText')
+ field.focus();field.select();field.setSelectionRange(0,home.length)
+ try{await navigator.clipboard.writeText(home);$('copy').textContent='Ссылка скопирована'}
+ catch{$('copy').textContent=document.execCommand('copy')?'Ссылка скопирована':'Выдели и скопируй адрес выше'}
+}
 let previous='',current='',seq=0
+if(!admin && location.pathname==='/manage')$('note').textContent='Личная ссылка открылась без ключа. Скопируй ссылку целиком и открой в Safari.'
 async function refresh(){
 let n=++seq
 try{let res=await fetch(base,{cache:'no-store'});if(!res.ok)throw Error();let ids=await res.json();if(n!==seq)return
@@ -32,15 +50,43 @@ if(previous===ids.join())return
 previous=ids.join();$('grid').replaceChildren()
 for(let id of ids){let el=document.createElement('button'),img=new Image();img.loading='lazy';img.src=base+id;img.alt='Открыть снимок';el.append(img);el.onclick=()=>{current=id;$('photo').src=base+id;$('save').href=base+id+'?save';$('viewer').showModal()};$('grid').append(el)}
 }catch{$('count').textContent='Нет связи. Повторяем…'}}
-$('upload').onclick=()=>$('files').click()
-$('files').onchange=async e=>{
-let list=[...e.target.files],ok=0,errors=[];e.target.value='';$('upload').disabled=true
-for(let f of list){$('note').textContent='Загрузка '+(ok+errors.length+1)+' из '+list.length
-try{if(f.size>26214400)throw Error('больше 25 МБ')
-if(!['image/jpeg','image/png','image/webp'].includes(f.type))throw Error('нужен JPEG, PNG или WebP')
-let res=await fetch(base,{method:'POST',headers:auth,body:f});if(!res.ok)throw Error(res.status===403?'проверь личную ссылку':'ошибка загрузки');ok++}catch(err){errors.push(f.name+' — '+err.message)}}
-$('upload').disabled=false;$('note').textContent='Загружено '+ok+' из '+list.length+'. '+errors.join(', ');refresh()}
+
+async function prepare(file){
+ if(!file.size||file.size>26214400)throw Error('нужен непустой файл до 25 МБ')
+ const a=new Uint8Array(await file.slice(0,12).arrayBuffer())
+ if((a[0]===255&&a[1]===216&&a[2]===255)||(a[0]===137&&a[1]===80&&a[2]===78&&a[3]===71)||String.fromCharCode(...a.slice(8,12))==='WEBP')return file
+ if(!/heic|heif/i.test(file.type+file.name))throw Error('выбери JPEG, PNG или WebP')
+ let src=URL.createObjectURL(file)
+ try{
+ const img=new Image();img.src=src;await img.decode()
+ const c=document.createElement('canvas'),scale=Math.min(1,Math.sqrt(15000000/(img.width*img.height)))
+ c.width=Math.floor(img.width*scale);c.height=Math.floor(img.height*scale)
+ c.getContext('2d').drawImage(img,0,0,c.width,c.height)
+ const blob=await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',.95))
+ if(!blob)throw Error()
+ return blob
+ }catch{throw Error('этот браузер не читает HEIC. Выбери JPEG')}finally{URL.revokeObjectURL(src)}
+}
+$('files').onchange=$('backup').onchange=async e=>{
+ const input=e.target,list=Array.from(input.files)
+ if(!list.length)return
+ let ok=0,errors=[]
+ $('files').disabled=$('backup').disabled=true;$('owner').setAttribute('data-busy','')
+ try{
+ for(let f of list){
+ $('note').textContent='Загрузка '+(ok+errors.length+1)+' из '+list.length+'…'
+ try{
+ const data=await prepare(f)
+ const res=await fetch(base,{method:'POST',headers:auth,body:data})
+ if(!res.ok)throw Error(res.status===403?'открой личную ссылку':res.status===413?'файл слишком большой':'сервер ответил '+res.status)
+ if(!/^\d{13}-/.test(await res.text()))throw Error('сервер не подтвердил загрузку')
+ ok++;refresh()
+ }catch(err){errors.push(f.name+' — '+(err instanceof TypeError?'проверь интернет и попробуй ещё раз':err.message))}}
+ }finally{
+ input.value='';$('files').disabled=$('backup').disabled=false;$('owner').removeAttribute('data-busy')
+ $('note').textContent='Загружено '+ok+' из '+list.length+'. '+errors.join(', ');refresh()
+ }}
 $('remove').onclick=async()=>{if(!confirm('Удалить этот снимок из альбома для всех?'))return
-try{let r=await fetch(base+current,{method:'DELETE',headers:auth});if(!r.ok)throw Error();$('viewer').close();refresh()}catch{alert('Не удалось удалить снимок')}}
+try{let r=await fetch(base+current,{method:'DELETE',headers:auth});if(!r.ok)throw Error();$('viewer').close();$('note').textContent='Снимок удалён';refresh()}catch{alert('Не удалось удалить снимок')}}
 refresh();setInterval(()=>{if(!document.hidden)refresh()},12000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
 </script></html>
